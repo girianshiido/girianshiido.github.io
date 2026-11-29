@@ -101,6 +101,8 @@ def recordings():
                     text = "eau."
                 elif spelling == "enfance" and part == "en":
                     text = "an."
+                elif spelling == "fillette" and part == "lette":
+                    text = "yette."
                 elif part in PRONUNCIATION:
                     text = PRONUNCIATION[part]
                 yield destination / f"s{index}.wav", text
