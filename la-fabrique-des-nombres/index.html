@@ -1,0 +1,124 @@
+<!doctype html>
+<html lang="fr">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#121a1e">
+  <meta name="description" content="Construis une usine de transformations et explore les mathématiques en faisant circuler des nombres.">
+  <title>La Fabrique des nombres</title>
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 40 40'%3E%3Crect width='40' height='40' rx='9' fill='%23ffcf70'/%3E%3Cpath d='M8 26V16l8 5v-6l8 6v-9h5l2 14v5H8z' fill='%2312181a'/%3E%3C/svg%3E">
+  <link rel="stylesheet" href="./style.css">
+  <script defer src="./engine.js"></script>
+  <script defer src="./game.js"></script>
+</head>
+<body>
+  <a class="skip" href="#main">Aller au jeu</a>
+  <header class="top">
+    <div class="top-inner">
+      <div class="brand">
+        <span class="brand-icon" aria-hidden="true"><i></i><i></i><i></i></span>
+        <div><span class="brand-kicker">LA FABRIQUE</span><strong>des nombres</strong></div>
+      </div>
+      <nav aria-label="Modes de jeu">
+        <button type="button" id="campaign" aria-pressed="true">Commandes</button>
+        <button type="button" id="sandbox" aria-pressed="false">Bac à sable</button>
+      </nav>
+      <button type="button" id="journal" class="quiet journal"><span aria-hidden="true">▤</span> Carnet</button>
+    </div>
+  </header>
+
+  <main id="main" class="shell">
+    <section class="overview" aria-labelledby="order-title">
+      <div>
+        <div id="order-kicker" class="eyebrow"></div>
+        <h1 id="order-title" tabindex="-1"></h1>
+        <p id="brief"></p>
+      </div>
+      <div class="overview-tools">
+        <button type="button" id="map" class="quiet">Toutes les commandes <span id="map-count"></span></button>
+        <div id="progress" class="progress" role="progressbar" aria-label="Commandes terminées" aria-valuemin="0"></div>
+      </div>
+    </section>
+
+    <div class="layout">
+      <section class="floor panel" aria-labelledby="line-title">
+        <header class="panel-head">
+          <div class="panel-name">
+            <span class="panel-icon amber-icon" aria-hidden="true">≋</span>
+            <div><h2 id="line-title">Ligne de production</h2><span id="line-description" class="sub"></span></div>
+          </div>
+          <div id="machine-count" class="pill"></div>
+        </header>
+        <div id="factory" class="factory">
+          <div class="factory-head">
+            <span><i id="lamp" class="lamp"></i><span id="line-state">En attente</span></span>
+            <span id="lap-caption"></span>
+          </div>
+          <div id="rail-scroll" class="rail-scroll" tabindex="0" aria-label="Chaîne de production défilante">
+            <div id="rail" class="rail"></div>
+          </div>
+          <div id="factory-caption" class="factory-caption"></div>
+        </div>
+        <div id="config" class="config" hidden></div>
+        <div class="toolbar">
+          <div class="run-actions">
+            <button type="button" id="run" class="primary"><span aria-hidden="true">▶</span> Lancer le lot</button>
+            <button type="button" id="step" class="quiet">Pas à pas</button>
+          </div>
+          <div class="edit-actions">
+            <label class="fast"><input type="checkbox" id="fast"> Rapide</label>
+            <button type="button" id="undo" class="quiet" title="Annuler la dernière modification"><span aria-hidden="true">↶</span><span> Annuler</span></button>
+            <button type="button" id="clear" class="quiet">Vider</button>
+          </div>
+        </div>
+        <p id="run-status" class="run-status" role="status">Ajoute une machine pour démarrer.</p>
+      </section>
+
+      <section class="stock panel" aria-labelledby="stock-title">
+        <header class="panel-head">
+          <div class="panel-name">
+            <span class="panel-icon mint-icon" aria-hidden="true">▦</span>
+            <div><h2 id="stock-title">Inventaire</h2><span id="stock-caption" class="sub">Touche une machine pour l’installer.</span></div>
+          </div>
+        </header>
+        <div id="machine-stock" class="machine-stock"></div>
+      </section>
+
+      <section class="shipment panel" aria-labelledby="shipment-title">
+        <header class="panel-head">
+          <div class="panel-name">
+            <span class="panel-icon mint-icon" aria-hidden="true">▣</span>
+            <div><h2 id="shipment-title">Bordereau de livraison</h2><span id="shipment-sub" class="sub"></span></div>
+          </div>
+        </header>
+        <div id="reference" class="reference" hidden></div>
+        <div id="lots" class="lots"></div>
+        <div id="trace" class="trace" hidden></div>
+      </section>
+
+      <section id="workshop" class="workshop panel" aria-labelledby="workshop-title">
+        <header class="panel-head">
+          <div class="panel-name">
+            <span class="panel-icon amber-icon" aria-hidden="true">✧</span>
+            <div><h2 id="workshop-title">Aide de l’atelier</h2><span id="record" class="sub"></span></div>
+          </div>
+        </header>
+        <details id="hint"><summary>Voir un indice</summary><p id="hint-text"></p></details>
+        <div id="lesson" class="lesson" hidden>
+          <span class="eyebrow">Découverte</span>
+          <h3 id="lesson-title"></h3>
+          <p id="lesson-text"></p>
+          <button type="button" class="primary" id="next">Commande suivante</button>
+        </div>
+        <p id="workshop-help" class="workshop-help">Sélectionne une machine installée pour la déplacer ou la retirer.</p>
+      </section>
+    </div>
+    <footer><span>La Fabrique des nombres</span><span id="save-status">Progression enregistrée sur cet appareil</span></footer>
+  </main>
+
+  <dialog id="dialog" aria-labelledby="dialog-title">
+    <header><h2 id="dialog-title"></h2><form method="dialog"><button type="submit" class="quiet">Fermer</button></form></header>
+    <div id="dialog-body"></div>
+  </dialog>
+</body>
+</html>
