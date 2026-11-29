@@ -22,8 +22,10 @@ jobs:
           echo '641d1ab097da2b81128c076810edb052b385decc8be3381814802a64a73baf99  /tmp/fr_FR-siwis-medium.onnx' | sha256sum --check
       - name: Générer et contrôler les WAV
         run: |
-          mkdir -p j-apprends-ma-dictee/audio
-          python j-apprends-ma-dictee/scripts/generate-voices.py /tmp/fr_FR-siwis-medium.onnx --output j-apprends-ma-dictee/audio | tee j-apprends-ma-dictee/voice-check.txt
+          set -o pipefail
+          python j-apprends-ma-dictee/scripts/generate-voices.py /tmp/fr_FR-siwis-medium.onnx --output "$RUNNER_TEMP/dictee-audio" | tee j-apprends-ma-dictee/voice-check.txt
+          mv j-apprends-ma-dictee/audio "$RUNNER_TEMP/dictee-audio-old"
+          mv "$RUNNER_TEMP/dictee-audio" j-apprends-ma-dictee/audio
       - name: Enregistrer les pistes sur la branche de préparation
         run: |
           git config user.name 'github-actions[bot]'

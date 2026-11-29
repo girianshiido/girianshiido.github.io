@@ -23,7 +23,6 @@ LETTERS = {
     "û": "u accent circonflexe", "ü": "u tréma", "ÿ": "i grec tréma",
     "œ": "o e liés", "æ": "a e liés",
 }
-IPA_PHRASES = {"un auteur": "œ̃ notœʁ", "un enfant": "œ̃ nɑ̃fɑ̃"}
 SEPARATORS = {" ", "’", "-"}
 
 
@@ -72,7 +71,6 @@ def recordings():
             destination = Path(pack["id"]) / entry["id"]
             sounds = iter(syllables)
             phrase = "".join(" " if part in SEPARATORS else next(sounds) for part in parts)
-            phrase = IPA_PHRASES.get(spelling, phrase)
             yield destination / "mot.wav", f"[[{phrase}]]"
             for index, phonemes in enumerate(syllables, 1):
                 yield destination / f"s{index}.wav", f"[[{phonemes}]]"
