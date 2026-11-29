@@ -10,7 +10,7 @@
     { "id": "frere", "parts": "frère", "ipa": "fʁɛʁ", "group": "Noms", "legacyPrefix": "le " },
     { "id": "singe", "parts": "singe", "ipa": "sɛ̃ʒ", "group": "Noms", "legacyPrefix": "le " },
     { "id": "temps", "parts": "temps", "ipa": "tɑ̃", "group": "Noms", "legacyPrefix": "le " },
-    { "id": "fillette", "parts": "fi|llette", "ipa": "fi jɛt", "group": "Noms", "legacyPrefix": "la " },
+    { "id": "fillette", "parts": "fil|lette", "ipa": "fi jɛt", "group": "Noms", "legacyPrefix": "la " },
     { "id": "bonbon", "parts": "bon|bon", "ipa": "bɔ̃ bɔ̃", "group": "Noms", "legacyPrefix": "le " },
     { "id": "betise", "parts": "bê|tise", "ipa": "bɛ tiz", "group": "Noms", "legacyPrefix": "la " },
     { "id": "peur", "parts": "peur", "ipa": "pœʁ", "group": "Noms", "legacyPrefix": "la " },
