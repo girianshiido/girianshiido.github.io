@@ -24,7 +24,7 @@ LETTERS = {
     "œ": "o e liés", "æ": "a e liés",
 }
 SEPARATORS = {" ", "’", "-"}
-SPELLING_PRONUNCIATION = {"auteur", "autrice", "frère"}
+SPELLING_PRONUNCIATION = {"auteur", "autrice", "bêtise", "frère"}
 
 
 def onset(samples, rate):
