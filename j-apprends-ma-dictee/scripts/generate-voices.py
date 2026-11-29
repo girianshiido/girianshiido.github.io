@@ -133,7 +133,6 @@ def write_clip(voice, text, destination):
     return save_wave(samples, rate, destination)
 
 
-
 def recordings():
     letters = set()
     for pack_path in sorted((ROOT / "packs").glob("*.json")):
@@ -160,6 +159,12 @@ def recordings():
                     text = "an."
                 elif spelling == "habiter" and part == "bi":
                     text = "bi."
+                elif spelling == "se disputer" and part == "pu":
+                    text = "pu."
+                elif spelling == "se retrouver" and part == "trou":
+                    text = "trou."
+                elif spelling == "écouter" and part == "é":
+                    text = "hé."
                 elif spelling == "fillette" and part == "llette":
                     text = "yette."
                 elif spelling == "parents" and part == "pa":
