@@ -75,6 +75,38 @@ def isolate_after_a(samples, rate):
     return np.clip(isolated, -32768, 32767)
 
 
+def tighten_stop_release(samples, rate, final_t=False):
+    """Réduit le souffle à l’attaque et, pour « tite », isole le t final."""
+    size = round(rate * 0.005)
+    frames = samples[:len(samples) // size * size].reshape(-1, size).astype(np.float64)
+    rms = np.sqrt(np.mean(frames ** 2, axis=1))
+    crossings = np.mean(np.diff(np.signbit(frames), axis=1), axis=1)
+    vowel = np.flatnonzero((rms >= rms.max() * 0.3) & (crossings < 0.17))
+    if not len(vowel):
+        raise ValueError("Voyelle introuvable après la consonne.")
+    start = max(0, (int(vowel[0]) - 3) * size)
+    result = samples[start:].astype(np.float64)
+    attack = round(rate * 0.0015)
+    result[:attack] *= np.linspace(0, 1, attack)
+    if final_t:
+        # Le t final est un bruit bref. La voyelle qui le suit dans la
+        # synthèse de « Tite » est retirée pour ne garder que /tit/.
+        burst = np.flatnonzero(
+            (np.arange(len(rms)) > vowel[0] + 22)
+            & (crossings > 0.25)
+            & (rms >= rms.max() * 0.035)
+        )
+        if not len(burst):
+            raise ValueError("Détente du t final introuvable dans « tite ».")
+        release = int(burst[0])
+        strongest = release + int(np.argmax(rms[release:release + 6]))
+        end = (strongest + 2) * size - start
+        result = result[:end]
+        fade = round(rate * 0.006)
+        result[-fade:] *= np.linspace(1, 0, fade)
+    return result
+
+
 def emphasize_rac_release(samples, rate):
     """Rapproche du a et rend audible la détente du k final de « rac »."""
     size = round(rate * 0.005)
@@ -128,6 +160,8 @@ def write_clip(voice, text, destination):
         samples = shorten_vowel(samples, rate, 0.22)
     elif text in {"à pas.", "[[a pə]]"}:
         samples = isolate_after_a(samples, rate)
+    elif text in {"thé.", "[[ti]]", "pu.", "Tite."}:
+        samples = tighten_stop_release(samples, rate, final_t=text == "Tite.")
     elif text == "raque.":
         samples = emphasize_rac_release(samples, rate)
     return save_wave(samples, rate, destination)
