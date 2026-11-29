@@ -75,8 +75,8 @@ def isolate_after_a(samples, rate):
     return np.clip(isolated, -32768, 32767)
 
 
-def focus_b_release(samples, rate):
-    """Raccourcit la présonorisation pour mieux entendre la détente du b."""
+def focus_voiced_stop_release(samples, rate):
+    """Raccourcit la présonorisation pour rendre la détente plus nette."""
     size = round(rate * 0.005)
     frames = samples[:len(samples) // size * size].reshape(-1, size).astype(np.float64)
     power = np.mean(frames ** 2, axis=1)
@@ -176,8 +176,8 @@ def write_clip(voice, text, destination):
         samples = shorten_vowel(samples, rate, 0.22)
     elif text in {"à pas.", "[[a pə]]"}:
         samples = isolate_after_a(samples, rate)
-    elif text == "bi.":
-        samples = focus_b_release(samples, rate)
+    elif text in {"bi.", "do."}:
+        samples = focus_voiced_stop_release(samples, rate)
     elif text in {"thé.", "[[ti]]", "pu.", "Tite."}:
         samples = tighten_stop_release(samples, rate, final_t=text == "Tite.")
     elif text == "raque.":
@@ -199,7 +199,11 @@ def recordings():
             destination = Path(pack["id"]) / entry["id"]
             sounds = iter(syllables)
             phrase = "".join(" " if part in SEPARATORS else next(sounds) for part in parts)
-            word_text = PRONUNCIATION.get(spelling, f"[[{phrase}]]")
+            voice = entry.get("voice", {})
+            syllable_texts = voice.get("syllables", [None] * len(syllables))
+            if len(syllable_texts) != len(syllables):
+                raise ValueError(f"Nombre de pistes syllabiques incorrect pour {spelling}.")
+            word_text = voice.get("word") or PRONUNCIATION.get(spelling, f"[[{phrase}]]")
             yield destination / "mot.wav", word_text
             for index, (part, phonemes) in enumerate(zip(spoken_parts, syllables), 1):
                 # With SIWIS, the ordinary French phonemization of « eau »
@@ -231,7 +235,7 @@ def recordings():
                     text = "raque."
                 elif part in PRONUNCIATION:
                     text = PRONUNCIATION[part]
-                yield destination / f"s{index}.wav", text
+                yield destination / f"s{index}.wav", syllable_texts[index - 1] or text
             letters.update(letter.lower() for letter in spelling if letter not in SEPARATORS)
     for letter in sorted(letters):
         yield Path("lettres") / f"{ord(letter)}.wav", LETTERS[letter]
