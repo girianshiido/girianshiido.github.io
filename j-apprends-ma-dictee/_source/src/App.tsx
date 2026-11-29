@@ -32,7 +32,7 @@ type NotebookFilter = "all" | "discovered" | "review" | "mastered";
 type AppView = "home" | "notebook" | "sounds" | "adult" | "series" | "game" | "finish";
 
 const LEVEL_LABELS = [
-  { name: "Je découvre les syllabes", shortName: "Syllabes", description: "Assemble et écoute les syllabes de chaque mot.", color: "#f6a85f" },
+  { name: "Je découvre les syllabes", shortName: "Syllabes", description: "Assemble les mots qui ont plusieurs syllabes.", color: "#f6a85f" },
   { name: "Je remets les lettres en ordre", shortName: "Lettres", description: "Reconstitue chaque mot à partir des lettres mélangées.", color: "#e98296" },
 ];
 const SETTINGS_STORAGE_KEY = "ma-dictee-reglages-v1";
@@ -69,6 +69,14 @@ function exerciseKey(levelIndex: number, exercise: Exercise) {
   return `${levelIndex}:${exercise.entryId}:${exercise.id}`;
 }
 
+function isPlayableVariant(variant: WordCard["variants"][number]) {
+  return variant.id !== "syllables" || variant.pieces.length > 1;
+}
+
+function exerciseSeriesIndex(index: number) {
+  return Math.floor(index / SERIES_SIZE);
+}
+
 export default function App() {
   const [pack, setPack] = useState(() => {
     try {
@@ -94,16 +102,17 @@ function Game({ pack, choosePack, installation }: {
 }) {
   const words = useMemo(() => makeWordCards(pack), [pack]);
   const levels = LEVEL_LABELS;
-  const seriesCount = Math.ceil(words.length / SERIES_SIZE);
   const exercises = useMemo(
-    () => VARIANT_ORDER.map((_, phase) => words.map((word): Exercise => ({ ...word, ...word.variants[phase] }))),
+    () => VARIANT_ORDER.map((_, phase) => words
+      .map((word): Exercise => ({ ...word, ...word.variants[phase] }))
+      .filter(isPlayableVariant)),
     [words],
   );
+  const firstLevelIndex = exercises.findIndex((items) => items.length > 0);
+  const totalLevels = levels.length - firstLevelIndex;
+  const seriesCounts = exercises.map((items) => Math.ceil(items.length / SERIES_SIZE));
   const storageKey = `ma-dictee-progression-v1:${pack.id}`;
   const reviewStorageKey = `ma-dictee-revisions-v1:${pack.id}`;
-  function exerciseSeriesIndex(exercise: Pick<Exercise, "entryId">) {
-    return Math.floor(words.findIndex((word) => word.entryId === exercise.entryId) / SERIES_SIZE);
-  }
 
   function findExerciseLocation(key: string): ExerciseLocation | null {
     for (let level = 0; level < exercises.length; level += 1) {
@@ -114,11 +123,11 @@ function Game({ pack, choosePack, installation }: {
   }
 
   const [view, setView] = useState<AppView>("home");
-  const [levelIndex, setLevelIndex] = useState(0);
+  const [levelIndex, setLevelIndex] = useState(firstLevelIndex);
   const [exerciseIndex, setExerciseIndex] = useState(0);
-  const [deck, setDeck] = useState<Piece[]>(() => makeDeck(exercises[0][0]));
+  const [deck, setDeck] = useState<Piece[]>(() => makeDeck(exercises[firstLevelIndex][0]));
   const [placed, setPlaced] = useState<Array<number | null>>(
-    () => Array(exercises[0][0].pieces.length).fill(null),
+    () => Array(exercises[firstLevelIndex][0].pieces.length).fill(null),
   );
   const [feedback, setFeedback] = useState<"idle" | "oops" | "success">("idle");
   const [completed, setCompleted] = useState<string[]>([]);
@@ -154,27 +163,35 @@ function Game({ pack, choosePack, installation }: {
   const reviewKeySet = useMemo(() => new Set(reviewQueue.map((item) => item.key)), [reviewQueue]);
   const totalWords = words.length;
   const totalExercises = exercises.reduce((sum, items) => sum + items.length, 0);
-  const progressLabel = `${completed.length} défi${completed.length > 1 ? "s réussis" : " réussi"} sur ${totalExercises}`;
-  const currentSeriesIndex = exerciseSeriesIndex(currentWord);
-  const currentSeriesExerciseIndexes = levelExercises.flatMap((exercise, index) =>
-    exerciseSeriesIndex(exercise) === currentSeriesIndex ? [index] : [],
+  const completedExerciseCount = exercises.reduce((sum, _, index) => sum + levelProgress(index).count, 0);
+  const progressLabel = `${completedExerciseCount} défi${completedExerciseCount > 1 ? "s réussis" : " réussi"} sur ${totalExercises}`;
+  const currentSeriesIndex = exerciseSeriesIndex(exerciseIndex);
+  const currentSeriesExerciseIndexes = levelExercises.flatMap((_, index) =>
+    exerciseSeriesIndex(index) === currentSeriesIndex ? [index] : [],
   );
   const currentSeriesPosition = currentSeriesExerciseIndexes.indexOf(exerciseIndex);
-  const supportExerciseIndex = levelIndex === 1 ? exerciseIndex : -1;
+  const supportExerciseIndex = levelIndex === 1
+    ? exercises[0].findIndex((exercise) => exercise.entryId === currentWord.entryId)
+    : -1;
   const returnExercise = supportReturn
     ? exercises[supportReturn.level][supportReturn.exercise]
     : null;
   const syllablesComplete = exercises[0].every((exercise) => completedSet.has(exerciseKey(0, exercise)));
   const notebookEntries = useMemo(
     () => words.map((word) => {
-      const variantKeys = word.variants.map((variant, phase) => exerciseKey(phase, { ...word, ...variant }));
-      const completedVariants = variantKeys.filter((key) => completedSet.has(key)).length;
+      const variants = word.variants.map((variant, phase) => ({
+        ...variant,
+        key: exerciseKey(phase, { ...word, ...variant }),
+      }));
+      const playableVariants = variants.filter(isPlayableVariant);
+      const completedVariants = playableVariants.filter((variant) => completedSet.has(variant.key)).length;
       return {
         word,
+        variants: playableVariants,
         completedVariants,
-        discovered: completedVariants > 0,
-        mastered: completedVariants === variantKeys.length,
-        needsReview: variantKeys.some((key) => reviewKeySet.has(key)),
+        discovered: variants.some((variant) => completedSet.has(variant.key)),
+        mastered: completedVariants === playableVariants.length,
+        needsReview: playableVariants.some((variant) => reviewKeySet.has(variant.key)),
       };
     }),
     [words, completedSet, reviewKeySet],
@@ -196,11 +213,13 @@ function Game({ pack, choosePack, installation }: {
   useEffect(() => {
     try {
       const keyAliases = new Map<string, string>();
-      exercises.forEach((items, level) => {
-        items.forEach((exercise) => {
-          const key = exerciseKey(level, exercise);
+      const playableKeys = new Set<string>();
+      words.forEach((word) => {
+        word.variants.forEach((variant, level) => {
+          const key = exerciseKey(level, { ...word, ...variant });
           keyAliases.set(key, key);
-          keyAliases.set(`${level}:${exercise.previousWord}:${exercise.id}`, key);
+          keyAliases.set(`${level}:${word.previousWord}:${variant.id}`, key);
+          if (isPlayableVariant(variant)) playableKeys.add(key);
         });
       });
       const resolveKey = (value: unknown) => typeof value === "string" ? keyAliases.get(value) : undefined;
@@ -226,7 +245,9 @@ function Game({ pack, choosePack, installation }: {
           const queue = Array.isArray(restored.queue)
             ? restored.queue.flatMap((item: ReviewItem | null) => {
               const key = resolveKey(item?.key);
-              return key && typeof item?.dueAfter === "number" ? [{ key, dueAfter: item.dueAfter }] : [];
+              return key && playableKeys.has(key) && typeof item?.dueAfter === "number"
+                ? [{ key, dueAfter: item.dueAfter }]
+                : [];
             })
             : [];
           window.setTimeout(() => {
@@ -250,7 +271,7 @@ function Game({ pack, choosePack, installation }: {
       // The game still works if private browsing blocks storage.
     }
 
-  }, [exercises, storageKey, reviewStorageKey]);
+  }, [words, storageKey, reviewStorageKey]);
 
   useEffect(() => {
     return () => {
@@ -494,7 +515,7 @@ function Game({ pack, choosePack, installation }: {
         );
         if (nextExercise !== -1) {
           const nextLocation = { level: li, exercise: nextExercise };
-          const nextSeries = exerciseSeriesIndex(exercises[li][nextExercise]);
+          const nextSeries = exerciseSeriesIndex(nextExercise);
           if (
             isSeriesComplete(levelIndex, currentSeriesIndex) &&
             (li !== levelIndex || nextSeries !== currentSeriesIndex)
@@ -533,7 +554,7 @@ function Game({ pack, choosePack, installation }: {
       nextExercise = (exerciseIndex + 1) % levelExercises.length;
     }
     const nextLocation = { level: levelIndex, exercise: nextExercise };
-    const nextSeries = exerciseSeriesIndex(levelExercises[nextExercise]);
+    const nextSeries = exerciseSeriesIndex(nextExercise);
     if (isSeriesComplete(levelIndex, currentSeriesIndex) && nextSeries !== currentSeriesIndex) {
       showSeriesCelebration(nextLocation);
       return;
@@ -588,9 +609,9 @@ function Game({ pack, choosePack, installation }: {
   }
 
   function practiceNotebookWord(word: WordCard) {
-    const index = words.indexOf(word);
-    const nextPhase = syllablesComplete && completedSet.has(exerciseKey(0, exercises[0][index])) ? 1 : 0;
-    startLevel(nextPhase, false, index);
+    const level = syllablesComplete ? 1 : 0;
+    const index = exercises[level].findIndex((exercise) => exercise.entryId === word.entryId);
+    if (index !== -1) startLevel(level, false, index);
   }
 
   function replayJourney() {
@@ -603,7 +624,7 @@ function Game({ pack, choosePack, installation }: {
     setCompleted([]);
     setReviewQueue([]);
     setSuccessCount(0);
-    startLevel(0, true, 0);
+    startLevel(firstLevelIndex, true, 0);
   }
 
   function saveSettings(nextShuffleCards: boolean, nextShowSlotSizes: boolean) {
@@ -644,9 +665,7 @@ function Game({ pack, choosePack, installation }: {
   }
 
   function seriesProgress(levelNumber: number, seriesNumber: number) {
-    const seriesExercises = exercises[levelNumber].filter(
-      (exercise) => exerciseSeriesIndex(exercise) === seriesNumber,
-    );
+    const seriesExercises = exercises[levelNumber].slice(seriesNumber * SERIES_SIZE, (seriesNumber + 1) * SERIES_SIZE);
     const count = seriesExercises.filter(
       (exercise) => completedSet.has(exerciseKey(levelNumber, exercise)),
     ).length;
@@ -734,9 +753,11 @@ function Game({ pack, choosePack, installation }: {
           <div className="journey-copy">
             <p className="section-kicker">Parcours conseillé</p>
             <h2>{pack.title}</h2>
-            <p>Découvre les mots en syllabes, puis recompose-les avec les lettres mélangées.</p>
+            <p>{firstLevelIndex === 0
+              ? "Assemble les mots qui ont plusieurs syllabes, puis recompose tous les mots avec les lettres mélangées."
+              : "Recompose les mots avec les lettres mélangées."}</p>
             <div className="overall-progress" aria-label={progressLabel}>
-              <span style={{ width: `${(completed.length / totalExercises) * 100}%` }} />
+              <span style={{ width: `${(completedExerciseCount / totalExercises) * 100}%` }} />
             </div>
             <p className="progress-label">{progressLabel}</p>
             {reviewQueue.length > 0 && (
@@ -744,7 +765,7 @@ function Game({ pack, choosePack, installation }: {
             )}
           </div>
           <button className="primary-button" type="button" onClick={startJourney}>
-            {completed.length === totalExercises ? "Voir ma victoire" : completed.length ? "Continuer" : "Commencer"} <span aria-hidden="true">→</span>
+            {completedExerciseCount === totalExercises ? "Voir ma victoire" : completedExerciseCount ? "Continuer" : "Commencer"} <span aria-hidden="true">→</span>
           </button>
         </section>
 
@@ -780,14 +801,16 @@ function Game({ pack, choosePack, installation }: {
         <section className="levels-section">
           <div className="section-heading">
             <div>
-              <p className="section-kicker">Les deux étapes</p>
+              {totalLevels === 2 && <p className="section-kicker">Les deux étapes</p>}
               <h2>Choisis ton tiroir</h2>
             </div>
-            <p>Termine les syllabes pour débloquer les lettres.</p>
+            {firstLevelIndex === 0 && <p>Termine les syllabes pour débloquer les lettres.</p>}
           </div>
 
           <div className="level-grid dictation-level-grid">
             {levels.map((item, index) => {
+              const seriesCount = seriesCounts[index];
+              if (!seriesCount) return null;
               return (
                 <button
                   className="level-card"
@@ -797,13 +820,13 @@ function Game({ pack, choosePack, installation }: {
                   onClick={() => startChosenLevel(index)}
                   disabled={index === 1 && !syllablesComplete}
                 >
-                  <span className="level-number">{index + 1}</span>
+                  <span className="level-number">{index - firstLevelIndex + 1}</span>
                   <span className="level-main">
                     <span className="level-short">{item.shortName}</span>
                     <strong>{item.name}</strong>
                     <span>{item.description}</span>
                   </span>
-                  <span className="series-strip" style={{ "--series-count": seriesCount } as React.CSSProperties} aria-label={`Progression des séries du niveau ${index + 1}`}>
+                  <span className="series-strip" style={{ "--series-count": seriesCount } as React.CSSProperties} aria-label={`Progression des séries du niveau ${index - firstLevelIndex + 1}`}>
                     {Array.from({ length: seriesCount }, (_, seriesIndex) => {
                       const series = seriesProgress(index, seriesIndex);
                       return (
@@ -878,7 +901,7 @@ function Game({ pack, choosePack, installation }: {
                 : entry.mastered
                   ? "Bien acquis"
                   : entry.discovered
-                    ? `${entry.completedVariants}/${entry.word.variants.length} formes`
+                    ? entry.completedVariants > 0 ? `${entry.completedVariants}/${entry.variants.length} formes` : "Découvert"
                     : "À découvrir";
               return (
                 <article
@@ -893,8 +916,8 @@ function Game({ pack, choosePack, installation }: {
                   <h2>{entry.discovered ? entry.word.word : "Mot mystère"}</h2>
                   {entry.discovered ? (
                     <div className="notebook-variants">
-                      {entry.word.variants.map((variant, phase) => {
-                        const variantDone = completedSet.has(exerciseKey(phase, { ...entry.word, ...variant }));
+                      {entry.variants.map((variant) => {
+                        const variantDone = completedSet.has(variant.key);
                         return (
                           <div className={variantDone ? "done" : ""} key={variant.id}>
                             <span>{variant.label}</span>
@@ -908,16 +931,18 @@ function Game({ pack, choosePack, installation }: {
                       })}
                     </div>
                   ) : (
-                    <p className="notebook-locked-copy">Réussis ce mot en syllabes pour le révéler.</p>
+                    <p className="notebook-locked-copy">Réussis ce mot pour le révéler.</p>
                   )}
                   {entry.discovered && (
                     <div className="notebook-card-actions">
                       <button type="button" onClick={() => playRecording(entry.word)} aria-label={`Écouter le mot ${entry.word.word}`}>
                         <span aria-hidden="true">🔊</span> Écouter
                       </button>
-                      <button type="button" onClick={() => practiceNotebookWord(entry.word)}>
-                        Rejouer <span aria-hidden="true">→</span>
-                      </button>
+                      {(syllablesComplete || entry.variants.length > 1) && (
+                        <button type="button" onClick={() => practiceNotebookWord(entry.word)}>
+                          Rejouer <span aria-hidden="true">→</span>
+                        </button>
+                      )}
                     </div>
                   )}
                 </article>
@@ -1009,7 +1034,7 @@ function Game({ pack, choosePack, installation }: {
                 <p className="section-kicker">Progression</p>
                 <h2 id="adult-progress-title">Vue d&apos;ensemble</h2>
               </div>
-              <strong className="adult-total">{completed.length}<span>/{totalExercises}</span></strong>
+              <strong className="adult-total">{completedExerciseCount}<span>/{totalExercises}</span></strong>
             </div>
             <div className="adult-stats">
               <span><strong>{discoveredWords}</strong> mots rencontrés</span>
@@ -1019,9 +1044,10 @@ function Game({ pack, choosePack, installation }: {
             <div className="adult-levels">
               {levels.map((item, index) => {
                 const progress = levelProgress(index);
+                if (!progress.total) return null;
                 return (
                   <div key={item.name}>
-                    <span>{index + 1}. {item.shortName}</span>
+                    <span>{index - firstLevelIndex + 1}. {item.shortName}</span>
                     <span className="adult-level-bar"><i style={{ width: `${(progress.count / progress.total) * 100}%`, background: item.color }} /></span>
                     <strong>{progress.count}/{progress.total}</strong>
                   </div>
@@ -1087,12 +1113,12 @@ function Game({ pack, choosePack, installation }: {
 
   if (view === "series" && seriesBreak) {
     const celebratedLevel = levels[seriesBreak.level];
-    const celebratedWords = words.slice(
+    const celebratedWords = exercises[seriesBreak.level].slice(
       seriesBreak.series * SERIES_SIZE,
       (seriesBreak.series + 1) * SERIES_SIZE,
     );
     const nextSeries = seriesBreak.next
-      ? exerciseSeriesIndex(exercises[seriesBreak.next.level][seriesBreak.next.exercise])
+      ? exerciseSeriesIndex(seriesBreak.next.exercise)
       : null;
     const nextLabel = !seriesBreak.next
       ? journeyMode ? "Voir ma grande victoire" : "Retour aux niveaux"
@@ -1104,7 +1130,7 @@ function Game({ pack, choosePack, installation }: {
         <section className="series-card" aria-labelledby="series-title">
           <div className="series-confetti" aria-hidden="true">✦ ● ★ ▲ ✦</div>
           <span className="series-medal" aria-hidden="true">🏅</span>
-          <p className="section-kicker">Série {seriesBreak.series + 1} sur {seriesCount}</p>
+          <p className="section-kicker">Série {seriesBreak.series + 1} sur {seriesCounts[seriesBreak.level]}</p>
           <h1 id="series-title">{celebratedWords.length === 6 ? "Six mots dans ta collection !" : "Série terminée !"}</h1>
           <p>{seriesBreak.completedLevel ? `Le niveau « ${celebratedLevel.name} » est terminé.` : "Une petite pause, puis une nouvelle série t’attend."}</p>
           <div className="series-word-row" aria-label="Mots de la série terminée">
@@ -1136,9 +1162,9 @@ function Game({ pack, choosePack, installation }: {
           <p className="section-kicker">Aventure terminée</p>
           <h1 id="finish-title">Bravo, tu as préparé ta dictée !</h1>
           <p>Tu as réussi les {totalExercises} défis de « {pack.title} ».</p>
-          <div className="finish-stats" aria-label={`${totalExercises} défis et ${levels.length} niveaux terminés`}>
+          <div className="finish-stats">
             <span><strong>{totalExercises}</strong> défis</span>
-            <span><strong>{levels.length}</strong> niveaux</span>
+            <span><strong>{totalLevels}</strong> {totalLevels === 1 ? "niveau" : "niveaux"}</span>
             <span><strong>{totalWords}</strong> mots</span>
           </div>
           <div className="finish-actions">
@@ -1169,7 +1195,7 @@ function Game({ pack, choosePack, installation }: {
       <header className="game-header">
         <button className="round-button back-button" type="button" onClick={() => { stopRecording(); if (feedbackTimerRef.current) window.clearTimeout(feedbackTimerRef.current); setSupportReturn(null); setReviewMode(false); setReviewReturn(null); setFinishAfterReview(false); setView("home"); }} aria-label="Retour aux niveaux">←</button>
         <div className="game-level">
-          <span>{reviewMode ? "Révision" : `Niveau ${levelIndex + 1} · Série ${currentSeriesIndex + 1}/${seriesCount}`} · {currentWord.label}</span>
+          <span>{reviewMode ? "Révision" : `Niveau ${levelIndex - firstLevelIndex + 1} · Série ${currentSeriesIndex + 1}/${seriesCounts[levelIndex]}`} · {currentWord.label}</span>
           <strong>{level.name}</strong>
         </div>
         <div className="word-dots" aria-label={`Série ${currentSeriesIndex + 1}, défi ${currentSeriesPosition + 1} sur ${currentSeriesExerciseIndexes.length}`}>
