@@ -30,7 +30,6 @@ PRONUNCIATION = {
     "bêtise": "bêtise.",
     "frère": "frère.",
     "grand": "grand.",
-    "grand-père": "grand-père.",
 }
 
 
@@ -46,6 +45,16 @@ def onset(samples, rate):
     return int(matches[0]) * size
 
 
+def shorten_letter_o(samples, rate):
+    limit = round(rate * 0.205)
+    if len(samples) <= limit:
+        return samples
+    short = samples[:limit].copy()
+    fade = round(rate * 0.025)
+    short[-fade:] = short[-fade:] * np.linspace(1, 0, fade)
+    return short
+
+
 def write_clip(voice, text, destination):
     config = SynthesisConfig(length_scale=1.06, noise_scale=0.42, noise_w_scale=0.42, volume=0.86)
     chunks = list(voice.synthesize(text, syn_config=config))
@@ -55,6 +64,8 @@ def write_clip(voice, text, destination):
     samples = samples[max(0, start - round(rate * 0.002)):].copy()
     fade = round(rate * 0.0015)
     samples[:fade] = samples[:fade] * np.linspace(0, 1, fade)
+    if destination.parent.name == "lettres" and destination.stem == str(ord("o")):
+        samples = shorten_letter_o(samples, rate)
     destination.parent.mkdir(parents=True, exist_ok=True)
     with wave.open(str(destination), "wb") as stream:
         stream.setparams((1, 2, rate, len(samples), "NONE", "not compressed"))
@@ -88,6 +99,8 @@ def recordings():
                 text = f"[[{phonemes}]]"
                 if part.casefold() == "au" and phonemes == "o":
                     text = "eau."
+                elif spelling == "enfance" and part == "en":
+                    text = "an."
                 elif part in PRONUNCIATION:
                     text = PRONUNCIATION[part]
                 yield destination / f"s{index}.wav", text
