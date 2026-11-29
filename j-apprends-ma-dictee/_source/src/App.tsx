@@ -66,7 +66,7 @@ function makeDeck(word: Exercise, shouldShuffle = true) {
 }
 
 function exerciseKey(levelIndex: number, exercise: Exercise) {
-  return `${levelIndex}:${exercise.word}:${exercise.id}`;
+  return `${levelIndex}:${exercise.entryId}:${exercise.id}`;
 }
 
 export default function App() {
@@ -101,8 +101,8 @@ function Game({ pack, choosePack, installation }: {
   );
   const storageKey = `ma-dictee-progression-v1:${pack.id}`;
   const reviewStorageKey = `ma-dictee-revisions-v1:${pack.id}`;
-  function exerciseSeriesIndex(exercise: Pick<Exercise, "word">) {
-    return Math.floor(words.findIndex((word) => word.word === exercise.word) / SERIES_SIZE);
+  function exerciseSeriesIndex(exercise: Pick<Exercise, "entryId">) {
+    return Math.floor(words.findIndex((word) => word.entryId === exercise.entryId) / SERIES_SIZE);
   }
 
   function findExerciseLocation(key: string): ExerciseLocation | null {
@@ -195,15 +195,24 @@ function Game({ pack, choosePack, installation }: {
 
   useEffect(() => {
     try {
-      const validKeys = new Set(
-        exercises.flatMap((items, li) => items.map((exercise) => exerciseKey(li, exercise))),
-      );
+      const keyAliases = new Map<string, string>();
+      exercises.forEach((items, level) => {
+        items.forEach((exercise) => {
+          const key = exerciseKey(level, exercise);
+          keyAliases.set(key, key);
+          keyAliases.set(`${level}:${exercise.previousWord}:${exercise.id}`, key);
+        });
+      });
+      const resolveKey = (value: unknown) => typeof value === "string" ? keyAliases.get(value) : undefined;
       const saved = window.localStorage.getItem(storageKey);
       if (saved) {
         const restored = JSON.parse(saved);
         if (Array.isArray(restored)) {
           window.setTimeout(
-            () => setCompleted(restored.filter((key): key is string => typeof key === "string" && validKeys.has(key))),
+            () => {
+              const keys = restored.map(resolveKey).filter((key): key is string => key !== undefined);
+              setCompleted([...new Set<string>(keys)]);
+            },
             0,
           );
         }
@@ -215,13 +224,10 @@ function Game({ pack, choosePack, installation }: {
         if (restored && typeof restored === "object") {
           const counter = typeof restored.successCount === "number" ? restored.successCount : 0;
           const queue = Array.isArray(restored.queue)
-            ? restored.queue.filter(
-              (item: ReviewItem | null): item is ReviewItem =>
-                item !== null &&
-                typeof item.key === "string" &&
-                typeof item.dueAfter === "number" &&
-                validKeys.has(item.key),
-            )
+            ? restored.queue.flatMap((item: ReviewItem | null) => {
+              const key = resolveKey(item?.key);
+              return key && typeof item?.dueAfter === "number" ? [{ key, dueAfter: item.dueAfter }] : [];
+            })
             : [];
           window.setTimeout(() => {
             setSuccessCount(counter);
@@ -249,8 +255,8 @@ function Game({ pack, choosePack, installation }: {
   useEffect(() => {
     return () => {
       if (feedbackTimerRef.current) window.clearTimeout(feedbackTimerRef.current);
-      audioRef.current?.pause();
-      if (audioRef.current) audioRef.current.src = "";
+      stopRecording();
+      audioRef.current?.removeAttribute("src");
     };
   }, []);
 
@@ -258,14 +264,37 @@ function Game({ pack, choosePack, installation }: {
     window.scrollTo({ top: 0, left: 0 });
   }, [view]);
 
-  function playRecording(word: Pick<WordCard, "audio">) {
-    const audio = new Audio(word.audio);
-    audio.preload = "auto";
-    audio.currentTime = 0;
-    audioRef.current?.pause();
+  function stopRecording() {
+    const audio = audioRef.current;
+    if (!audio) return;
+    audio.onended = null;
+    audio.onerror = null;
+    audio.pause();
+  }
+
+  function playRecording(word: Pick<WordCard, "audio">, nextWord?: Pick<WordCard, "audio">) {
+    stopRecording();
+    const audio = audioRef.current ?? new Audio();
     audioRef.current = audio;
+    audio.preload = "auto";
     setAudioError(false);
-    void audio.play().catch(() => { if (audioRef.current === audio) setAudioError(true); });
+
+    function playClip(source: string, next?: string) {
+      function onError() {
+        if (audio.onerror !== onError) return;
+        audio.onerror = null;
+        audio.onended = null;
+        if (next) playClip(next);
+        else setAudioError(true);
+      }
+
+      audio.onended = next ? () => { if (audio.ended) playClip(next); } : null;
+      audio.onerror = onError;
+      audio.src = source;
+      void audio.play().catch(onError);
+    }
+
+    playClip(word.audio, nextWord?.audio);
   }
 
   function loadWord(nextLevel: number, nextExercise: number, playNow = true) {
@@ -303,7 +332,7 @@ function Game({ pack, choosePack, installation }: {
         return;
       }
     }
-    audioRef.current?.pause();
+    stopRecording();
     setView("finish");
   }
 
@@ -358,10 +387,9 @@ function Game({ pack, choosePack, installation }: {
     nextPlaced[emptyIndex] = id;
     setPlaced(nextPlaced);
 
-    if (nextPlaced.some((pieceId) => pieceId === null)) {
-      playRecording({ audio: currentWord.clips[id] });
-      return;
-    }
+    const lastPiece = nextPlaced.every((pieceId) => pieceId !== null);
+    playRecording({ audio: currentWord.clips[id] }, lastPiece ? currentWord : undefined);
+    if (!lastPiece) return;
 
     const answer = currentWord.slots.map((slot) =>
       typeof slot === "string" ? slot : deck.find((piece) => piece.id === nextPlaced[slot])?.text,
@@ -370,7 +398,6 @@ function Game({ pack, choosePack, installation }: {
       setFeedback("success");
       saveSuccess();
       recordPracticeOutcome();
-      playRecording(currentWord);
       return;
     }
 
@@ -380,7 +407,6 @@ function Game({ pack, choosePack, installation }: {
     feedbackTimerRef.current = window.setTimeout(() => {
       setPlaced(Array(currentWord.pieces.length).fill(null));
       setFeedback("idle");
-      playRecording(currentWord);
     }, 950);
   }
 
@@ -451,9 +477,10 @@ function Game({ pack, choosePack, installation }: {
       if (target) {
         loadWord(target.level, target.exercise, true);
       } else if (shouldFinish) {
-        audioRef.current?.pause();
+        stopRecording();
         setView("finish");
       } else {
+        stopRecording();
         setView("home");
       }
       return;
@@ -485,7 +512,7 @@ function Game({ pack, choosePack, installation }: {
         return;
       }
       if (beginDueReview(null, true)) return;
-      audioRef.current?.pause();
+      stopRecording();
       setView("finish");
       return;
     }
@@ -633,7 +660,7 @@ function Game({ pack, choosePack, installation }: {
 
   function showSeriesCelebration(next: ExerciseLocation | null) {
     const progress = levelProgress(levelIndex);
-    audioRef.current?.pause();
+    stopRecording();
     setSeriesBreak({
       level: levelIndex,
       series: currentSeriesIndex,
@@ -817,7 +844,7 @@ function Game({ pack, choosePack, installation }: {
     return (
       <main className="app-shell notebook-view">
         <header className="notebook-header">
-          <button className="round-button" type="button" onClick={() => { audioRef.current?.pause(); setView("home"); }} aria-label="Retour à l’accueil">←</button>
+          <button className="round-button" type="button" onClick={() => { stopRecording(); setView("home"); }} aria-label="Retour à l’accueil">←</button>
           <div>
             <p className="section-kicker">Ma collection</p>
             <h1>Mon carnet des mots</h1>
@@ -914,7 +941,7 @@ function Game({ pack, choosePack, installation }: {
     return (
       <main className="app-shell sounds-view">
         <header className="resource-header">
-          <button className="round-button" type="button" onClick={() => { audioRef.current?.pause(); setView("home"); }} aria-label="Retour à l’accueil">←</button>
+          <button className="round-button" type="button" onClick={() => { stopRecording(); setView("home"); }} aria-label="Retour à l’accueil">←</button>
           <div>
             <p className="section-kicker">Observer · écouter · comparer</p>
             <h1>Les familles de sons</h1>
@@ -1140,7 +1167,7 @@ function Game({ pack, choosePack, installation }: {
   return (
     <main className="game-shell" style={{ "--level-color": level.color } as React.CSSProperties}>
       <header className="game-header">
-        <button className="round-button back-button" type="button" onClick={() => { audioRef.current?.pause(); if (feedbackTimerRef.current) window.clearTimeout(feedbackTimerRef.current); setSupportReturn(null); setReviewMode(false); setReviewReturn(null); setFinishAfterReview(false); setView("home"); }} aria-label="Retour aux niveaux">←</button>
+        <button className="round-button back-button" type="button" onClick={() => { stopRecording(); if (feedbackTimerRef.current) window.clearTimeout(feedbackTimerRef.current); setSupportReturn(null); setReviewMode(false); setReviewReturn(null); setFinishAfterReview(false); setView("home"); }} aria-label="Retour aux niveaux">←</button>
         <div className="game-level">
           <span>{reviewMode ? "Révision" : `Niveau ${levelIndex + 1} · Série ${currentSeriesIndex + 1}/${seriesCount}`} · {currentWord.label}</span>
           <strong>{level.name}</strong>

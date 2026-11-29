@@ -1,7 +1,8 @@
 import dictee6 from "../packs/dictee-6.json";
 
 export const PACKS = [dictee6];
-export type Pack = (typeof PACKS)[number];
+type PackEntry = (typeof dictee6.words)[number] & { legacyPrefix?: string };
+export type Pack = Omit<typeof dictee6, "words"> & { words: PackEntry[] };
 export type VariantId = "syllables" | "letters";
 export const VARIANT_ORDER: VariantId[] = ["syllables", "letters"];
 export const SERIES_SIZE = 6;
@@ -32,7 +33,9 @@ export function makeWordCards(pack: Pack) {
     const word = syllables.join("");
     const prefix = `audio/${pack.id}/${entry.id}`;
     return {
+      entryId: entry.id,
       word,
+      previousWord: `${entry.legacyPrefix ?? ""}${word}`,
       group: entry.group,
       image: `illustrations/${pack.id}/${entry.id}.webp`,
       audio: `${prefix}/mot.wav`,

@@ -12,7 +12,7 @@ LETTERS = {
     "a": "[[a]]", "b": "[[be]]", "c": "[[se]]", "d": "[[de]]",
     "e": "[[ə]]", "f": "[[ɛf]]", "g": "[[ʒe]]", "h": "[[aʃ]]",
     "i": "[[i]]", "j": "[[ʒi]]", "k": "[[ka]]", "l": "[[ɛl]]",
-    "m": "[[ɛm]]", "n": "[[ɛn]]", "o": "[[o]]", "p": "[[pe]]",
+    "m": "[[ɛm]]", "n": "[[ɛn]]", "o": "eau.", "p": "[[pe]]",
     "q": "[[ky]]", "r": "[[ɛʁ]]", "s": "[[ɛs]]", "t": "[[te]]",
     "u": "[[y]]", "v": "[[ve]]", "w": "double vé", "x": "[[iks]]",
     "y": "i grec", "z": "[[zɛd]]",
@@ -23,7 +23,6 @@ LETTERS = {
     "û": "u accent circonflexe", "ü": "u tréma", "ÿ": "i grec tréma",
     "œ": "o e liés", "æ": "a e liés",
 }
-IPA_PHRASES = {"un auteur": "œ̃ notœʁ", "un enfant": "œ̃ nɑ̃fɑ̃"}
 SEPARATORS = {" ", "’", "-"}
 
 
@@ -67,15 +66,19 @@ def recordings():
             parts = entry["parts"].split("|")
             spelling = "".join(parts)
             syllables = entry["ipa"].split()
-            if len(syllables) != sum(part not in SEPARATORS for part in parts):
+            spoken_parts = [part for part in parts if part not in SEPARATORS]
+            if len(syllables) != len(spoken_parts):
                 raise ValueError(f"Découpage et phonèmes incompatibles pour {spelling}.")
             destination = Path(pack["id"]) / entry["id"]
             sounds = iter(syllables)
             phrase = "".join(" " if part in SEPARATORS else next(sounds) for part in parts)
-            phrase = IPA_PHRASES.get(spelling, phrase)
-            yield destination / "mot.wav", f"[[{phrase}]]"
-            for index, phonemes in enumerate(syllables, 1):
-                yield destination / f"s{index}.wav", f"[[{phonemes}]]"
+            word_text = f"{spelling}." if spelling in {"auteur", "autrice"} else f"[[{phrase}]]"
+            yield destination / "mot.wav", word_text
+            for index, (part, phonemes) in enumerate(zip(spoken_parts, syllables), 1):
+                # With SIWIS, the ordinary French phonemization of « eau »
+                # yields a clearer closed vowel than the bare IPA symbol.
+                text = "eau." if part.casefold() == "au" and phonemes == "o" else f"[[{phonemes}]]"
+                yield destination / f"s{index}.wav", text
             letters.update(letter.lower() for letter in spelling if letter not in SEPARATORS)
     for letter in sorted(letters):
         yield Path("lettres") / f"{ord(letter)}.wav", LETTERS[letter]
