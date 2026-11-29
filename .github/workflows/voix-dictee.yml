@@ -1,0 +1,33 @@
+name: Voix Piper de la dictée
+on:
+  push:
+    branches: [build/j-apprends-ma-dictee-voix]
+    paths: [.github/workflows/voix-dictee.yml]
+permissions:
+  contents: write
+jobs:
+  synthese:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Préparer Piper et la voix SIWIS
+        run: |
+          python -m pip install piper-tts==1.4.1
+          voice=https://huggingface.co/rhasspy/piper-voices/resolve/v1.0.0/fr/fr_FR/siwis/medium/fr_FR-siwis-medium.onnx
+          curl --fail --location --retry 3 "$voice" --output /tmp/fr_FR-siwis-medium.onnx
+          curl --fail --location --retry 3 "$voice.json" --output /tmp/fr_FR-siwis-medium.onnx.json
+          echo '641d1ab097da2b81128c076810edb052b385decc8be3381814802a64a73baf99  /tmp/fr_FR-siwis-medium.onnx' | sha256sum --check
+      - name: Générer et contrôler les WAV
+        run: |
+          mkdir -p j-apprends-ma-dictee/audio
+          python j-apprends-ma-dictee/scripts/generate-voices.py /tmp/fr_FR-siwis-medium.onnx --output j-apprends-ma-dictee/audio | tee j-apprends-ma-dictee/voice-check.txt
+      - name: Enregistrer les pistes sur la branche de préparation
+        run: |
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git add j-apprends-ma-dictee/audio j-apprends-ma-dictee/voice-check.txt
+          git commit -m 'Génère et vérifie les enregistrements Piper de la dictée'
+          git push origin HEAD:refs/heads/build/j-apprends-ma-dictee-voix
