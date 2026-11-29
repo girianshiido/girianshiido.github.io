@@ -46,11 +46,26 @@
     m3: { symbol: "×3", name: "Tripleur", detail: "Triple le nombre", color: "mint", a: 3, b: 0, q: 1 },
     d2: { symbol: "÷2", name: "Diviseur", detail: "Divise par deux", color: "violet", a: 1, b: 0, q: 2 },
     d3: { symbol: "÷3", name: "Diviseur", detail: "Divise par trois", color: "violet", a: 1, b: 0, q: 3 },
-    neg: { symbol: "×(−1)", name: "Inverseur de signe", detail: "Prend l’opposé", color: "violet", a: -1, b: 0, q: 1 }
+    neg: { symbol: "×(−1)", name: "Inverseur de signe", detail: "Prend l’opposé", color: "violet", a: -1, b: 0, q: 1 },
+    abs: { symbol: "|x|", name: "Valeur absolue", detail: "Prend la distance à zéro", color: "mint", operation: (n, d) => fraction(n < 0n ? -n : n, d) },
+    floor: { symbol: "⌊x⌋", name: "Partie entière", detail: "Arrondit à l’entier inférieur", color: "rust", operation: (n, d) => fraction(floorQuotient(n, d)) },
+    mod2: { symbol: "mod 2", name: "Reste modulo 2", detail: "Prend le reste dans [0, 2[", color: "violet", operation: (n, d) => modulo(n, d, 2n) },
+    mod3: { symbol: "mod 3", name: "Reste modulo 3", detail: "Prend le reste dans [0, 3[", color: "violet", operation: (n, d) => modulo(n, d, 3n) }
   };
 
+  function floorQuotient(n, d) {
+    const quotient = n / d;
+    return n % d < 0n ? quotient - 1n : quotient;
+  }
+
+  function modulo(n, d, divisor) {
+    const block = divisor * d;
+    return fraction(n - block * floorQuotient(n, block), d);
+  }
+
   function apply(id, [n, d]) {
-    const { a, b, q } = machines[id];
+    const { a, b, q, operation } = machines[id];
+    if (operation) return operation(n, d);
     return fraction(BigInt(a) * n + BigInt(b) * d, BigInt(q) * d);
   }
 
@@ -76,12 +91,17 @@
       case "+": output = fraction(a * d + c * b, b * d); break;
       case "−": output = fraction(a * d - c * b, b * d); break;
       case "×": output = fraction(a * c, b * d); break;
+      case "min": output = a * d <= c * b ? [a, b] : [c, d]; break;
+      case "max": output = a * d >= c * b ? [a, b] : [c, d]; break;
       default: throw new RangeError("Fusion inconnue");
     }
     return { branches, output };
   }
 
-  const chapters = ["L’atelier", "La manufacture", "La raffinerie", "Le laboratoire", "La centrale"];
+  const chapters = [
+    "L’atelier", "La manufacture", "La raffinerie", "Le laboratoire", "La centrale",
+    "La galerie des miroirs", "Le quai de tri", "L’usine de nuit"
+  ];
   const orders = [
     {
       id: "premier-lot", chapter: 0, title: "Premier lot",
@@ -150,7 +170,7 @@
     },
     {
       id: "ping-pong", chapter: 4, title: "Ping-pong",
-      stock: ["neg", "a6", "a3", "m2", "d2"], lots: [["2", "2"], ["3", "3"]], orbits: ["cycle", "fixed"], maxLaps: 4, min: 2, solution: ["neg", "a6"], laps: 2,
+      stock: ["neg", "a6", "a3", "m2", "d2"], lots: [["2", "2"], ["3", "3"]], orbits: ["cycle", "fixed"], rule: "2 doit changer puis revenir. 3 doit rester fixe.", maxLaps: 4, min: 2, solution: ["neg", "a6"], laps: 2,
       lesson: ["Période d’une orbite", "En partant de 2, la ligne x ↦ 6 − x donne 2, 4, 2, 4, … Le premier retour à 2 arrive au deuxième passage. L’orbite a donc une période de 2. Si on part de 3, le premier retour a lieu dès le premier passage."]
     },
     {
@@ -167,6 +187,130 @@
       id: "jumelles", chapter: 4, title: "Usines jumelles",
       stock: ["a1", "a2", "m2", "m3", "s1", "d2", "d3", "neg"], reference: ["a1", "m2", "s1"], lots: [["0"], ["1"], ["-3/2"], ["5"]], max: 2, min: 2, solution: ["m2", "a1"],
       lesson: ["Reconnaître deux lignes équivalentes", "La ligne témoin donne 2(x + 1) − 1 = 2x + 1. Deux transformations de la forme ax + b sont identiques si elles ont les mêmes coefficients. La sortie de 0 donne b et l’écart entre les sorties de 1 et 0 donne a."]
+    },
+    {
+      id: "miroir-lots", chapter: 5, title: "Le miroir",
+      tutorial: "|x| mesure la distance à zéro.",
+      stock: ["abs", "neg", "m2", "a3"], lots: [["−7", "7"], ["0", "0"], ["4", "4"]], min: 1, solution: ["abs"],
+      lesson: ["Valeur absolue", "La distance à zéro est la même pour −7 et 7. La valeur absolue conserve les nombres positifs et change le signe des nombres négatifs."]
+    },
+    {
+      id: "rayon", chapter: 5, title: "Autour de 3",
+      stock: ["s3", "abs", "d2", "a3"], lots: [["−1", "4"], ["2", "1"], ["3", "0"], ["7", "4"]], min: 2, solution: ["s3", "abs"],
+      lesson: ["Distance à un nombre", "Soustraire 3 recentre la droite des nombres. La valeur absolue élimine ensuite le signe : |x − 3| est la distance de x à 3."]
+    },
+    {
+      id: "rayon-double", chapter: 5, title: "Champ élargi",
+      stock: ["m2", "s3", "abs", "d2", "a6"], lots: [["−1", "8"], ["2", "2"], ["3", "0"], ["7", "8"]], min: 3, solution: ["s3", "abs", "m2"],
+      lesson: ["Agrandir une distance", "On peut mesurer l’écart à 3 puis le doubler. On obtient aussi la même distance en doublant les deux points d’abord : 2|x − 3| = |2x − 6|."]
+    },
+    {
+      id: "deux-cotes", chapter: 5, title: "Les deux versants",
+      stock: ["a2", "s1", "abs", "neg", "a1"], lots: [["−6", "3"], ["−2", "−1"], ["1", "2"], ["0", "1"]], min: 3, solution: ["a2", "abs", "s1"],
+      lesson: ["Une courbe en V", "La ligne produit |x + 2| − 1. Elle décroît jusqu’à x = −2 puis croît. Connaître le point où la sortie est la plus petite permet de repérer le pli."]
+    },
+    {
+      id: "caisses", chapter: 6, title: "Le reste du lot",
+      tutorial: "mod 3 conserve le reste entre 0 inclus et 3 exclu.",
+      stock: ["mod3", "mod2", "a1", "d3"], lots: [["−1", "2"], ["0", "0"], ["4", "1"], ["11", "2"]], min: 1, solution: ["mod3"],
+      lesson: ["Reste et nombres négatifs", "Pour un entier, le reste modulo 3 vaut 0, 1 ou 2. Même avec −1, on peut écrire −1 = 3 × (−1) + 2. Le lot sort donc à 2."]
+    },
+    {
+      id: "tri-retarde", chapter: 6, title: "Le tri décalé",
+      stock: ["mod3", "a1", "s1", "m2"], lots: [["−2", "2"], ["0", "1"], ["2", "0"], ["4", "2"]], min: 2, solution: ["a1", "mod3"],
+      lesson: ["Un compteur qui revient à zéro", "Si le lot vaut 2, ajouter 1 donne 3, dont le reste vaut 0. À l’inverse, calculer le reste puis ajouter 1 peut produire 3. Le modulo donne l’effet de retour à zéro quand il arrive après l’ajout."]
+    },
+    {
+      id: "etiquettes", chapter: 6, title: "Étiquettes doubles",
+      stock: ["mod3", "m2", "mod2", "a2"], lots: [["−1", "4"], ["1", "2"], ["3", "0"], ["5", "4"]], min: 2, solution: ["mod3", "m2"],
+      lesson: ["Coder les restes", "Le premier poste crée trois catégories de lots. Doubler le reste étiquette ces catégories par 0, 2 et 4. Les entrées séparées par un multiple de 3 gardent la même étiquette."]
+    },
+    {
+      id: "ratio", chapter: 6, title: "Caisses pleines",
+      tutorial: "⌊x⌋ arrondit à l’entier inférieur, aussi pour les négatifs.",
+      stock: ["floor", "d2", "m2", "d3"], lots: [["−3", "−2"], ["1", "0"], ["6", "3"], ["9", "4"]], min: 2, solution: ["d2", "floor"],
+      lesson: ["Quotient entier", "On divise par 2 et on prend l’entier inférieur. Avec −3, le quotient exact est −1,5 et l’entier inférieur est −2. Cette convention fonctionne aussi quand le lot est négatif."]
+    },
+    {
+      id: "compteur", chapter: 7, title: "Compteur de nuit",
+      stock: ["a1", "mod3", "m2", "mod2"], lots: [["0", "0"], ["1", "1"], ["2", "2"]],
+      rule: "Chaque lot doit changer puis revenir.", orbits: ["cycle", "cycle", "cycle"],
+      maxLaps: 6, min: 2, solution: ["a1", "mod3"], laps: 3,
+      lesson: ["Une période de trois", "La ligne avance d’un cran et reprend le reste modulo 3. Elle fait tourner les trois valeurs 0, 1 et 2. Chacune revient pour la première fois après trois passages."]
+    },
+    {
+      id: "cliquet", chapter: 7, title: "Le cliquet",
+      stock: ["d2", "floor", "s1", "d3", "a1"], lots: [["30", "3"], ["15", "1"], ["−7", "−1"], ["24", "3"]],
+      maxLaps: 5, min: 2, solution: ["d2", "floor"], laps: 3,
+      lesson: ["Arrondir à chaque passage", "Trois passages par « diviser par 2, puis arrondir vers le bas » reviennent à diviser par 8 puis arrondir vers le bas. Pour chaque entier, les restes éliminés en route n’atteignent jamais le seuil de la caisse suivante."]
+    },
+    {
+      id: "balancier", chapter: 7, title: "Le balancier",
+      stock: ["abs", "s3", "a3", "d2", "neg"], lots: [["−7", "1"], ["5", "−1"], ["2", "−2"], ["−1", "−1"]],
+      maxLaps: 5, min: 2, solution: ["abs", "s3"], laps: 2,
+      lesson: ["Deux passages d’une ligne à seuil", "La ligne |x| − 3 replie les valeurs négatives avant de les décaler. Au deuxième passage, une entrée devenue négative peut être repliée de nouveau. Le signe à la sortie du premier passage change donc le calcul suivant."]
+    },
+    {
+      id: "controle", chapter: 7, title: "Contrôle final",
+      stock: ["s3", "abs", "d2", "floor", "mod3", "m2"], lots: [["−8", "2"], ["−4", "0"], ["−2", "2"], ["0", "1"], ["3", "0"], ["8", "2"], ["9", "0"]],
+      min: 5, solution: ["s3", "abs", "d2", "floor", "mod3"],
+      lesson: ["Du nombre à une étiquette", "La ligne mesure l’écart à 3, le partage en groupes entiers de deux, puis numérote ces groupes en boucle. C’est une composition de trois idées : distance, quotient et reste."]
+    }
+  ];
+
+  const contracts = [
+    {
+      key: "moities", name: "Deux moitiés", min: 2, solution: [["d2"], ["d2"], "+"],
+      brief: "Fais travailler les deux lignes pour retrouver chaque nombre à la sortie.",
+      stock: ["d2", "d3", "m2"], merges: ["+", "−"],
+      lots: [["6", "6"], ["3", "3"], ["5/2", "5/2"]],
+      note: "Chaque ligne produit une moitié. En les réunissant, tu obtiens x/2 + x/2 = x."
+    },
+    {
+      key: "ecart", name: "Un écart constant", min: 2, solution: [["a3"], ["s3"], "−"],
+      brief: "Avec les deux lignes, obtiens toujours 6, quel que soit le lot.",
+      stock: ["a3", "s3", "m2", "d2"], merges: ["+", "−"],
+      lots: [["2", "6"], ["−4", "6"], ["7/2", "6"]],
+      note: "Ajouter 3 sur A et retirer 3 sur B donne (x + 3) − (x − 3) = 6. Le nombre de départ disparaît au moment de la soustraction."
+    },
+    {
+      key: "carre", name: "À un du carré", min: 2, solution: [["a1"], ["s1"], "×"],
+      brief: "Produis le carré de chaque entrée, moins 1. La fusion peut aussi multiplier.",
+      stock: ["a1", "s1", "m2", "neg"], merges: ["+", "−", "×"],
+      lots: [["−2", "3"], ["0", "−1"], ["1", "0"], ["4", "15"]],
+      note: "Augmenter une copie de 1 et diminuer l’autre de 1 permet de former (x + 1)(x − 1). Ce produit vaut x² − 1."
+    },
+    {
+      key: "contrepoids", name: "Contrepoids", min: 2, solution: [["m2"], ["s3"], "−"],
+      stock: ["m2", "s3", "d2", "a2"], merges: ["+", "−"],
+      lots: [["−6", "−3"], ["0", "3"], ["5/2", "11/2"], ["7", "10"]],
+      note: "La fusion soustrait la sortie B à la sortie A. Doubler sur la première ligne et retirer 3 sur la seconde donne 2x − (x − 3) = x + 3."
+    },
+    {
+      key: "sommet", name: "Courroie haute", min: 2, solution: [["a1"], ["neg"], "max"],
+      brief: "La fusion Max laisse passer le plus grand des deux lots.",
+      stock: ["a1", "s1", "neg", "abs", "d2"], merges: ["+", "−", "max"],
+      lots: [["−3", "3"], ["−1", "1"], ["−1/2", "1/2"], ["0", "1"], ["2", "3"]],
+      note: "Max choisit la plus grande sortie entre x + 1 et −x. La ligne gagnante change à −1/2, là où elles donnent toutes deux 1/2."
+    },
+    {
+      key: "plafond", name: "Courroie basse", min: 2, solution: [["abs"], ["a3"], "min"],
+      brief: "La fusion Min laisse passer le plus petit des deux lots.",
+      stock: ["abs", "a3", "s3", "neg", "d2"], merges: ["+", "−", "max", "min"],
+      lots: [["−5", "−2"], ["−3", "0"], ["−2", "1"], ["0", "0"], ["4", "4"]],
+      note: "Min retient la plus petite valeur entre |x| et x + 3. Selon le lot, le résultat vient d’une branche différente. Les deux machines de fusion permettent de joindre les courbes par le haut ou par le bas."
+    },
+    {
+      key: "courroies", name: "Marquage des écarts", min: 3, solution: [["s3", "abs"], ["mod3"], "×"],
+      stock: ["s3", "abs", "mod3", "a1", "m2"], merges: ["+", "−", "×", "min", "max"],
+      lots: [["−2", "5"], ["0", "0"], ["2", "2"], ["4", "1"], ["5", "4"], ["6", "0"]],
+      note: "La branche A mesure l’écart à 3 et la branche B produit une étiquette de 0 à 2. Le produit multiplie cette distance par l’étiquette. Tous les multiples de 3 donnent ainsi zéro."
+    },
+    {
+      key: "fonderie", name: "Fonderie", min: 4, solution: [["s3", "abs"], ["d2", "floor"], "−"],
+      stock: ["s3", "abs", "d2", "floor", "a3", "m2"], merges: ["+", "−", "×", "min", "max"],
+      lots: [["−5", "11"], ["−2", "6"], ["0", "3"], ["3", "−1"], ["5", "0"], ["8", "1"]],
+      note: "Une branche plie la droite autour de 3. L’autre produit un escalier en divisant par 2 et en arrondissant vers le bas. La différence combine la forme en V et les marches."
     }
   ];
 
@@ -237,7 +381,7 @@
     return base;
   }
 
-  const api = { machines, chapters, orders, parse, format, apply, equal, run, runCircuit, assess, fresh, restore, MAX_CHAIN, SANDBOX_LAPS, STORAGE_KEY };
+  const api = { machines, chapters, orders, contracts, parse, format, apply, equal, run, runCircuit, assess, fresh, restore, MAX_CHAIN, SANDBOX_LAPS, STORAGE_KEY };
   if (typeof module === "object" && module.exports) module.exports = api;
   else root.Fabrique = Object.freeze(api);
 })(globalThis);

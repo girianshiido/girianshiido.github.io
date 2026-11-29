@@ -1,0 +1,16 @@
+{
+  "id": "./",
+  "name": "La Fabrique des nombres",
+  "short_name": "La Fabrique",
+  "description": "Construis et optimise une usine de transformations mathématiques.",
+  "lang": "fr",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#0d151c",
+  "theme_color": "#122330",
+  "icons": [
+    { "src": "./icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
+    { "src": "./icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any maskable" }
+  ]
+}

@@ -6,20 +6,38 @@
   <meta name="theme-color" content="#121a1e">
   <meta name="description" content="Construis une usine de transformations et explore les mathématiques en faisant circuler des nombres.">
   <title>La Fabrique des nombres</title>
-  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 40 40'%3E%3Crect width='40' height='40' rx='9' fill='%23ffcf70'/%3E%3Cpath d='M8 26V16l8 5v-6l8 6v-9h5l2 14v5H8z' fill='%2312181a'/%3E%3C/svg%3E">
-  <link rel="stylesheet" href="./style.css?v=3">
-  <script defer src="./engine.js?v=3"></script>
-  <script defer src="./game.js?v=3"></script>
-  <script defer src="./network.js?v=2"></script>
+  <link rel="manifest" href="./manifest.webmanifest">
+  <link rel="icon" type="image/png" href="./icon-192.png">
+  <link rel="apple-touch-icon" href="./icon-192.png">
+  <link rel="stylesheet" href="./style.css?v=4">
+  <script defer src="./engine.js?v=4"></script>
+  <script defer src="./game.js?v=4"></script>
+  <script defer src="./network.js?v=4"></script>
+  <script defer src="./app.js?v=4"></script>
 </head>
 <body>
-  <a class="skip" href="#main">Aller au jeu</a>
-  <header class="top">
-    <div class="top-inner">
-      <div class="brand">
-        <span class="brand-icon" aria-hidden="true"><i></i><i></i><i></i></span>
-        <div><span class="brand-kicker">LA FABRIQUE</span><strong>des nombres</strong></div>
+  <a id="skip-link" class="skip" href="#home">Aller au contenu</a>
+  <main id="home" class="title-screen" aria-labelledby="home-title">
+    <div class="title-card">
+      <span class="brand-icon title-logo" aria-hidden="true"><i></i><i></i><i></i></span>
+      <h1 id="home-title" tabindex="-1"><span>La Fabrique</span> des nombres</h1>
+      <div class="title-actions">
+        <button type="button" id="play" class="primary">Jouer</button>
+        <button type="button" id="install-app" class="quiet">Installer le jeu</button>
+        <button type="button" id="update-app" class="quiet" hidden>Vérifier la mise à jour</button>
       </div>
+      <div class="title-meta">
+        <span id="home-progress" hidden></span>
+        <p id="app-status" class="run-status" role="status"></p>
+      </div>
+    </div>
+  </main>
+  <header id="game-header" class="top" hidden>
+    <div class="top-inner">
+      <button type="button" id="game-home" class="brand" aria-label="Retour à l’accueil">
+        <span class="brand-icon" aria-hidden="true"><i></i><i></i><i></i></span>
+        <span><span class="brand-kicker">LA FABRIQUE</span><strong>des nombres</strong></span>
+      </button>
       <nav aria-label="Modes de jeu">
         <button type="button" id="campaign" aria-pressed="true">Commandes</button>
         <button type="button" id="sandbox" aria-pressed="false">Bac à sable</button>
@@ -29,7 +47,7 @@
     </div>
   </header>
 
-  <main id="main" class="shell">
+  <main id="main" class="shell" hidden>
   <div id="campaign-view">
     <section class="overview" aria-labelledby="order-title">
       <div>
@@ -99,7 +117,7 @@
           </div>
         </header>
         <div id="reference" class="reference" hidden></div>
-        <p id="orbit-rule" class="orbit-rule" hidden>2 doit changer puis revenir. 3 doit rester fixe.</p>
+        <p id="orbit-rule" class="orbit-rule" hidden></p>
         <div id="lots" class="lots"></div>
         <div id="trace" class="trace" hidden></div>
       </section>
@@ -149,6 +167,10 @@
     <footer><span>La Fabrique des nombres</span><span id="save-status">Progression enregistrée sur cet appareil</span></footer>
   </main>
 
+  <dialog id="install-dialog" aria-labelledby="install-title">
+    <header><h2 id="install-title">Installer le jeu</h2><form method="dialog"><button type="submit" class="quiet">Fermer</button></form></header>
+    <p id="install-instructions"></p>
+  </dialog>
   <dialog id="dialog" aria-labelledby="dialog-title">
     <header><h2 id="dialog-title"></h2><form method="dialog"><button type="submit" class="quiet">Fermer</button></form></header>
     <div id="dialog-body"></div>

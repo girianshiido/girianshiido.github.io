@@ -405,3 +405,30 @@ body { background: radial-gradient(ellipse at 55% 0%, #26394a 0, transparent 44r
   .campaign-layout .shipment .panel-head { display: none; }
   .orbit-rule { padding-top: 8px; }
 }
+
+.title-screen {
+  min-height: 100vh; min-height: 100svh; display: grid; place-items: center; position: relative;
+  padding: max(24px,env(safe-area-inset-top)) max(16px,env(safe-area-inset-right))
+    max(24px,env(safe-area-inset-bottom)) max(16px,env(safe-area-inset-left));
+  background: linear-gradient(180deg,#0917228a 0%,#0a1b2559 36%,#07121bf0 100%),
+    url("./atelier.webp") center 47% / cover no-repeat, #122e3a;
+}
+.title-card {
+  width: min(100%,38rem); padding: clamp(24px,5vw,52px) clamp(18px,5vw,54px);
+  border: 1px solid #668994; border-top-color: #ffcf80; border-radius: 21px;
+  background: linear-gradient(145deg,#1e3341f2,#0a1923ed 72%); box-shadow: 0 23px 50px #020c15b0, inset 0 1px #ffdfa33d;
+  text-align: center;
+}
+.title-logo { width: 52px; height: 52px; margin: 0 auto 15px; padding-bottom: 14px; }
+.title-logo i { width: 6px; }
+.title-logo i:nth-child(3) { height: 23px; }
+.title-screen h1 { margin-block: .1em .52em; font-size: clamp(2.45rem,9vw,5.15rem); line-height: .97; }
+.title-screen h1 span { display: block; color: var(--amber); }
+.title-actions { display: grid; gap: 12px; max-width: 300px; margin: auto; }
+.title-actions button { min-height: 51px; }
+.title-actions .primary { font-size: 1.12rem; }
+.title-meta { display: grid; gap: .5rem; margin-top: 16px; color: var(--muted); font-size: .9rem; }
+.title-meta:has(> [hidden]):has(#app-status:empty) { display: none; }
+.title-meta .run-status { margin: 0; }
+#install-instructions { padding-inline: 14px; line-height: 1.6; }
+button.brand { border: 0; padding: 0; background: transparent; text-align: left; min-height: 44px; }

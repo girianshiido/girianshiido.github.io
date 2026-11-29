@@ -80,7 +80,7 @@ function refreshOverview() {
     ? chapters[order.chapter] + " · Commande " + String(state.level + 1).padStart(2, "0")
     : "";
   $("order-title").textContent = order?.title || "Bac à sable";
-  const tutorial = order?.tutorial && !state.records[order.id] ? order.tutorial : "";
+  const tutorial = order && !state.records[order.id] ? order.tutorial : "";
   $("tutorial").hidden = !tutorial;
   $("tutorial").textContent = tutorial;
   $("map-count").textContent = count + "/" + orders.length;
@@ -163,7 +163,8 @@ function renderLots() {
   const result = session?.result || results();
   $("shipment-title").textContent = order ? "Lots" : "Résultat";
   $("reference").hidden = !order?.reference;
-  $("orbit-rule").hidden = !order?.orbits;
+  $("orbit-rule").hidden = !order?.rule;
+  $("orbit-rule").textContent = order?.rule || "";
   $("reference").innerHTML = order?.reference ? "Ligne témoin " +
     order.reference.map(id => '<span class="op-chip">' + machines[id].symbol + '</span>').join("") : "";
   const rows = lotDefinitions().map(([value], i) => {

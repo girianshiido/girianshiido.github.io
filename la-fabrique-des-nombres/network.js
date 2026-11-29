@@ -1,36 +1,14 @@
 (() => {
   "use strict";
 
-  const { machines, parse, format, equal, runCircuit } = window.Fabrique;
+  const { machines, parse, format, equal, runCircuit, contracts } = window.Fabrique;
   const id = name => document.getElementById(name);
   const reduced = matchMedia("(prefers-reduced-motion: reduce)");
   const SAVE = "fabrique-reseau-v1";
   const CAP = 4;
   const labels = ["A", "B"];
-  const mergeLabels = { "+": "A + B", "−": "A − B", "×": "A × B" };
-  const contracts = [
-    {
-      key: "moities", name: "Deux moitiés",
-      brief: "Fais travailler les deux lignes pour retrouver chaque nombre à la sortie.",
-      stock: ["d2", "d3", "m2"], merges: ["+", "−"],
-      lots: [["6", "6"], ["3", "3"], ["5/2", "5/2"]],
-      note: "Chaque ligne produit une moitié. En les réunissant, tu obtiens x/2 + x/2 = x."
-    },
-    {
-      key: "ecart", name: "Un écart constant",
-      brief: "Avec les deux lignes, obtiens toujours 6, quel que soit le lot.",
-      stock: ["a3", "s3", "m2", "d2"], merges: ["+", "−"],
-      lots: [["2", "6"], ["−4", "6"], ["7/2", "6"]],
-      note: "Ajouter 3 sur A et retirer 3 sur B donne (x + 3) − (x − 3) = 6. Le nombre de départ disparaît au moment de la soustraction."
-    },
-    {
-      key: "carre", name: "À un du carré",
-      brief: "Produis le carré de chaque entrée, moins 1. La fusion peut aussi multiplier.",
-      stock: ["a1", "s1", "m2", "neg"], merges: ["+", "−", "×"],
-      lots: [["−2", "3"], ["0", "−1"], ["1", "0"], ["4", "15"]],
-      note: "Augmenter une copie de 1 et diminuer l’autre de 1 permet de former (x + 1)(x − 1). Ce produit vaut x² − 1."
-    }
-  ];
+  const mergeLabels = { "+": "A + B", "−": "A − B", "×": "A × B", min: "Min (A, B)", max: "Max (A, B)" };
+
   let saved = {};
   try { saved = JSON.parse(localStorage.getItem(SAVE)) || {}; } catch {}
   const records = {};
@@ -38,7 +16,7 @@
   for (const contract of contracts) {
     const raw = saved.drafts?.[contract.key];
     const best = saved.records?.[contract.key];
-    if (Number.isInteger(best) && best >= 2 && best <= CAP * 2) records[contract.key] = best;
+    if (Number.isInteger(best) && best >= contract.min && best <= CAP * 2) records[contract.key] = best;
     drafts[contract.key] = {
       lines: [0, 1].map(i => Array.isArray(raw?.lines?.[i])
         ? raw.lines[i].filter(machine => contract.stock.includes(machine)).slice(0, CAP) : []),
@@ -79,7 +57,9 @@
 
   function renderContracts() {
     id("network-title").textContent = contract().name;
-    id("network-brief").textContent = contract().brief;
+    const brief = !records[contract().key] && contract().brief;
+    id("network-brief").textContent = brief || "";
+    id("network-brief").hidden = !brief;
     id("network-picker").innerHTML = contracts.map((item, index) => '<option value="' + index + '">' +
       item.name + (records[item.key] ? " ✓" : "") + '</option>').join("");
     id("network-picker").value = String(current);
@@ -243,7 +223,7 @@
       records[contract().key] = Math.min(records[contract().key] || Infinity, cost);
       save();
       renderContracts();
-      networkStatus(cost === 2 ? "Livré · Réseau optimal" : "Livré · " + cost + " machines", "success");
+      networkStatus(cost === contract().min ? "Livré · Réseau optimal" : "Livré · " + cost + " machines", "success");
       id("network-note").open = true;
     } else {
       networkStatus("Une sortie diffère de sa cible.", "failure");
@@ -315,5 +295,11 @@
     inspectLot(0);
   });
 
+  document.addEventListener("fabrique:home", () => {
+    if (id("network-view").hidden) return;
+    stopNetwork();
+    networkStatus("");
+    renderNetwork();
+  });
   if (location.hash === "#reseau") openNetwork(true);
 })();
