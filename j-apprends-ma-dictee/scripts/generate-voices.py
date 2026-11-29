@@ -24,11 +24,13 @@ LETTERS = {
     "œ": "o e liés", "æ": "a e liés",
 }
 SEPARATORS = {" ", "’", "-"}
-WORD_PRONUNCIATION = {
+PRONUNCIATION = {
     "auteur": "auteur.",
     "autrice": "autrice.",
     "bêtise": "bêtise.",
     "frère": "frère.",
+    "grand": "grand.",
+    "grand-père": "grand-père.",
 }
 
 
@@ -78,7 +80,7 @@ def recordings():
             destination = Path(pack["id"]) / entry["id"]
             sounds = iter(syllables)
             phrase = "".join(" " if part in SEPARATORS else next(sounds) for part in parts)
-            word_text = WORD_PRONUNCIATION.get(spelling, f"[[{phrase}]]")
+            word_text = PRONUNCIATION.get(spelling, f"[[{phrase}]]")
             yield destination / "mot.wav", word_text
             for index, (part, phonemes) in enumerate(zip(spoken_parts, syllables), 1):
                 # With SIWIS, the ordinary French phonemization of « eau »
@@ -86,8 +88,8 @@ def recordings():
                 text = f"[[{phonemes}]]"
                 if part.casefold() == "au" and phonemes == "o":
                     text = "eau."
-                elif part == spelling and spelling in WORD_PRONUNCIATION:
-                    text = word_text
+                elif part in PRONUNCIATION:
+                    text = PRONUNCIATION[part]
                 yield destination / f"s{index}.wav", text
             letters.update(letter.lower() for letter in spelling if letter not in SEPARATORS)
     for letter in sorted(letters):
