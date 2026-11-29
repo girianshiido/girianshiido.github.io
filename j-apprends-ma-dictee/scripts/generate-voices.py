@@ -55,15 +55,15 @@ def shorten_vowel(samples, rate, duration=0.205):
     return short
 
 
-def isolate_pa(samples, rate):
-    """Récupère « pa » dans « à pas », où la détente du p est plus nette."""
+def isolate_after_a(samples, rate):
+    """Retire le « a » qui aide Piper à articuler l’attaque du p suivant."""
     size = round(rate * 0.005)
     frames = samples[:len(samples) // size * size].reshape(-1, size).astype(np.float64)
     rms = np.sqrt(np.mean(frames ** 2, axis=1))
     vowels = np.flatnonzero(rms >= rms.max() * 0.12)
     gaps = np.flatnonzero(np.diff(vowels) > 5)
     if not len(gaps):
-        raise ValueError("Les deux voyelles de « à pas » sont introuvables.")
+        raise ValueError("Impossible d’isoler la syllabe après le « a ».")
     second_vowel = int(vowels[gaps[-1] + 1]) * size
     search = max(0, second_vowel - round(rate * 0.022))
     start = search + onset(samples[search:], rate)
@@ -126,8 +126,8 @@ def write_clip(voice, text, destination):
         samples = shorten_vowel(samples, rate, 0.18)
     elif text == "ah.":
         samples = shorten_vowel(samples, rate, 0.22)
-    elif text == "à pas.":
-        samples = isolate_pa(samples, rate)
+    elif text in {"à pas.", "[[a pə]]"}:
+        samples = isolate_after_a(samples, rate)
     elif text == "raque.":
         samples = emphasize_rac_release(samples, rate)
     return save_wave(samples, rate, destination)
@@ -167,8 +167,12 @@ def recordings():
                     text = "hé."
                 elif spelling == "fillette" and part == "llette":
                     text = "yette."
-                elif spelling == "parents" and part == "pa":
+                elif (spelling, part) in {("parents", "pa"), ("passionner", "pas")}:
                     text = "à pas."
+                elif spelling in {"petit", "petite"} and part == "pe":
+                    text = "[[a pə]]"
+                elif spelling == "petite" and part == "tite":
+                    text = "Tite."
                 elif spelling == "caractère" and part == "rac":
                     text = "raque."
                 elif part in PRONUNCIATION:
