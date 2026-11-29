@@ -2,14 +2,15 @@
 <html lang="fr">
 <head>
   <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <meta name="theme-color" content="#121a1e">
   <meta name="description" content="Construis une usine de transformations et explore les mathématiques en faisant circuler des nombres.">
   <title>La Fabrique des nombres</title>
   <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 40 40'%3E%3Crect width='40' height='40' rx='9' fill='%23ffcf70'/%3E%3Cpath d='M8 26V16l8 5v-6l8 6v-9h5l2 14v5H8z' fill='%2312181a'/%3E%3C/svg%3E">
-  <link rel="stylesheet" href="./style.css">
-  <script defer src="./engine.js"></script>
-  <script defer src="./game.js"></script>
+  <link rel="stylesheet" href="./style.css?v=2">
+  <script defer src="./engine.js?v=2"></script>
+  <script defer src="./game.js?v=2"></script>
+  <script defer src="./network.js?v=2"></script>
 </head>
 <body>
   <a class="skip" href="#main">Aller au jeu</a>
@@ -22,12 +23,14 @@
       <nav aria-label="Modes de jeu">
         <button type="button" id="campaign" aria-pressed="true">Commandes</button>
         <button type="button" id="sandbox" aria-pressed="false">Bac à sable</button>
+        <button type="button" id="network-open" aria-pressed="false">Réseau</button>
       </nav>
       <button type="button" id="journal" class="quiet journal"><span aria-hidden="true">▤</span> Carnet</button>
     </div>
   </header>
 
   <main id="main" class="shell">
+  <div id="campaign-view">
     <section class="overview" aria-labelledby="order-title">
       <div>
         <div id="order-kicker" class="eyebrow"></div>
@@ -35,7 +38,7 @@
         <p id="brief"></p>
       </div>
       <div class="overview-tools">
-        <button type="button" id="map" class="quiet">Toutes les commandes <span id="map-count"></span></button>
+        <button type="button" id="map" class="quiet">Plan <span id="map-count"></span></button>
         <div id="progress" class="progress" role="progressbar" aria-label="Commandes terminées" aria-valuemin="0"></div>
       </div>
     </section>
@@ -45,7 +48,7 @@
         <header class="panel-head">
           <div class="panel-name">
             <span class="panel-icon amber-icon" aria-hidden="true">≋</span>
-            <div><h2 id="line-title">Ligne de production</h2><span id="line-description" class="sub"></span></div>
+            <h2 id="line-title">Ligne de production</h2>
           </div>
           <div id="machine-count" class="pill"></div>
         </header>
@@ -57,28 +60,32 @@
           <div id="rail-scroll" class="rail-scroll" tabindex="0" aria-label="Chaîne de production défilante">
             <div id="rail" class="rail"></div>
           </div>
-          <div id="factory-caption" class="factory-caption"></div>
         </div>
         <div id="config" class="config" hidden></div>
         <div class="toolbar">
-          <div class="run-actions">
-            <button type="button" id="run" class="primary"><span aria-hidden="true">▶</span> Lancer le lot</button>
-            <button type="button" id="step" class="quiet">Pas à pas</button>
+          <div class="run-actions" aria-label="Actions de la commande">
+            <button type="button" id="run" class="primary">Lancer</button>
+            <button type="button" id="next" class="primary" hidden>Commande suivante</button>
+            <button type="button" id="explain" class="quiet" hidden>Découverte</button>
           </div>
-          <div class="edit-actions">
-            <label class="fast"><input type="checkbox" id="fast"> Rapide</label>
-            <button type="button" id="undo" class="quiet" title="Annuler la dernière modification"><span aria-hidden="true">↶</span><span> Annuler</span></button>
-            <button type="button" id="clear" class="quiet">Vider</button>
-          </div>
+          <p id="run-status" class="run-status" role="status"></p>
+          <details id="controls" class="controls">
+            <summary>Outils</summary>
+            <div class="edit-actions">
+              <button type="button" id="step" class="quiet">Pas à pas</button>
+              <button type="button" id="undo" class="quiet">Annuler</button>
+              <button type="button" id="clear" class="quiet">Vider</button>
+              <label class="fast"><input type="checkbox" id="fast"> Rapide</label>
+            </div>
+          </details>
         </div>
-        <p id="run-status" class="run-status" role="status">Ajoute une machine pour démarrer.</p>
       </section>
 
       <section class="stock panel" aria-labelledby="stock-title">
         <header class="panel-head">
           <div class="panel-name">
             <span class="panel-icon mint-icon" aria-hidden="true">▦</span>
-            <div><h2 id="stock-title">Inventaire</h2><span id="stock-caption" class="sub">Touche une machine pour l’installer.</span></div>
+            <h2 id="stock-title" tabindex="-1">Machines</h2>
           </div>
         </header>
         <div id="machine-stock" class="machine-stock"></div>
@@ -88,7 +95,7 @@
         <header class="panel-head">
           <div class="panel-name">
             <span class="panel-icon mint-icon" aria-hidden="true">▣</span>
-            <div><h2 id="shipment-title">Bordereau de livraison</h2><span id="shipment-sub" class="sub"></span></div>
+            <h2 id="shipment-title">Lots</h2>
           </div>
         </header>
         <div id="reference" class="reference" hidden></div>
@@ -96,23 +103,50 @@
         <div id="trace" class="trace" hidden></div>
       </section>
 
-      <section id="workshop" class="workshop panel" aria-labelledby="workshop-title">
-        <header class="panel-head">
-          <div class="panel-name">
-            <span class="panel-icon amber-icon" aria-hidden="true">✧</span>
-            <div><h2 id="workshop-title">Aide de l’atelier</h2><span id="record" class="sub"></span></div>
-          </div>
-        </header>
-        <details id="hint"><summary>Voir un indice</summary><p id="hint-text"></p></details>
-        <div id="lesson" class="lesson" hidden>
-          <span class="eyebrow">Découverte</span>
-          <h3 id="lesson-title"></h3>
-          <p id="lesson-text"></p>
-          <button type="button" class="primary" id="next">Commande suivante</button>
-        </div>
-        <p id="workshop-help" class="workshop-help">Sélectionne une machine installée pour la déplacer ou la retirer.</p>
-      </section>
+      <aside id="workshop" class="workshop">
+        <details id="hint"><summary>Indice</summary><p id="hint-text"></p></details>
+      </aside>
     </div>
+  </div>
+    <section id="network-view" aria-labelledby="network-title" hidden>
+      <header class="overview">
+        <div>
+          <span class="eyebrow">Atelier à deux lignes</span>
+          <h1 id="network-title" tabindex="-1"></h1>
+          <p id="network-brief"></p>
+        </div>
+        <label class="network-picker"><span>Contrat</span><select id="network-picker"></select></label>
+      </header>
+      <div class="layout">
+        <section class="floor panel network-floor" aria-label="Réseau de production">
+          <div class="network-grid">
+            <div class="network-source"><span>Entrée</span><strong id="network-in">—</strong></div>
+            <div class="network-lanes" id="network-lanes"></div>
+            <div class="network-fusion">
+              <label for="network-merge">Fusion</label>
+              <select id="network-merge"></select>
+              <output id="network-result" aria-label="Sortie">—</output>
+            </div>
+          </div>
+          <div class="toolbar network-toolbar">
+            <div class="run-actions">
+              <button type="button" id="network-run" class="primary">Ajouter une machine</button>
+              <button type="button" id="network-next" class="primary" hidden>Contrat suivant</button>
+            </div>
+            <p class="run-status" id="network-status" role="status"></p>
+          </div>
+        </section>
+        <section class="stock panel" aria-labelledby="network-stock-title">
+          <header class="panel-head"><h2 id="network-stock-title">Machines</h2></header>
+          <div class="machine-stock" id="network-stock"></div>
+        </section>
+        <section class="shipment panel" aria-labelledby="network-lots-title">
+          <header class="panel-head"><h2 id="network-lots-title">Lots</h2></header>
+          <div id="network-lots" class="lots"></div>
+          <details class="network-note" id="network-note" hidden><summary>Découverte</summary><p id="network-explanation"></p></details>
+        </section>
+      </div>
+    </section>
     <footer><span>La Fabrique des nombres</span><span id="save-status">Progression enregistrée sur cet appareil</span></footer>
   </main>
 

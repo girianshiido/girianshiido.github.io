@@ -68,11 +68,24 @@
     return { input, output: current, passes };
   }
 
+  function runCircuit(input, lines, merge) {
+    const branches = lines.map(line => run(input, line).passes[0]);
+    const [[a, b], [c, d]] = branches.map(pass => pass.at(-1));
+    let output;
+    switch (merge) {
+      case "+": output = fraction(a * d + c * b, b * d); break;
+      case "−": output = fraction(a * d - c * b, b * d); break;
+      case "×": output = fraction(a * c, b * d); break;
+      default: throw new RangeError("Fusion inconnue");
+    }
+    return { branches, output };
+  }
+
   const chapters = ["L’atelier", "La manufacture", "La raffinerie", "Le laboratoire", "La centrale"];
   const orders = [
     {
       id: "premier-lot", chapter: 0, title: "Premier lot",
-      brief: "La première commande est arrivée. Assemble une chaîne pour transformer 3 en 24.",
+      brief: "Transforme 3 en 24.",
       hint: "Un nombre peut passer plusieurs fois dans le même type de machine. Essaie de fabriquer 6, puis de le doubler.",
       stock: ["a3", "m2", "m3"], lots: [["3", "24"]], min: 3, solution: ["a3", "m2", "m2"],
       lesson: ["Composer des transformations", "Chaque machine reçoit le résultat de la précédente. Avec +3, puis ×2, puis ×2, le lot devient successivement 3, 6, 12 et 24. On peut écrire ce trajet sous la forme ((3 + 3) × 2) × 2."]
@@ -252,7 +265,7 @@
     return base;
   }
 
-  const api = { machines, chapters, orders, parse, format, apply, equal, run, assess, fresh, restore, MAX_CHAIN, SANDBOX_LAPS, STORAGE_KEY };
+  const api = { machines, chapters, orders, parse, format, apply, equal, run, runCircuit, assess, fresh, restore, MAX_CHAIN, SANDBOX_LAPS, STORAGE_KEY };
   if (typeof module === "object" && module.exports) module.exports = api;
   else root.Fabrique = Object.freeze(api);
 })(globalThis);

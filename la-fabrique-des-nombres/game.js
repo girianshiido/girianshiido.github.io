@@ -23,6 +23,7 @@ const storage = {
 const state = storage.read();
 const reducedMotion = matchMedia("(prefers-reduced-motion: reduce)");
 let selected = -1;
+let reworking = false;
 let history = [];
 let session = null;
 let timer;
@@ -71,13 +72,10 @@ function status(message, type = "") {
 }
 
 function idleStatus() {
-  if (!currentOrder() && !parse(draft().input)) {
-    status("Saisis un entier, une fraction ou un décimal valide.", "failure");
-  } else if (!draft().chain.length) {
-    status("Ajoute une machine pour démarrer.");
-  } else {
-    status("Lance la production ou observe chaque transformation pas à pas.");
-  }
+  const order = currentOrder();
+  if (order?.locked) status("Choisis le lot à injecter.");
+  else if (order) status("Objectif : " + order.min + (order.min === 1 ? " machine" : " machines"));
+  else status("");
 }
 
 function refreshOverview() {
@@ -87,9 +85,9 @@ function refreshOverview() {
   $("sandbox").setAttribute("aria-pressed", !order);
   $("order-kicker").textContent = order
     ? chapters[order.chapter] + " · Commande " + String(state.level + 1).padStart(2, "0")
-    : "Atelier libre";
+    : "";
   $("order-title").textContent = order?.title || "Bac à sable";
-  $("brief").textContent = order?.brief || "Choisis une entrée, assemble tes machines et fais tourner la ligne. Essaie aussi les nombres négatifs et les fractions.";
+  $("brief").textContent = order?.brief || "Compose et teste ta propre ligne.";
   $("map-count").textContent = count + "/" + orders.length;
   $("progress").setAttribute("aria-valuenow", count);
   $("progress").setAttribute("aria-valuemax", orders.length);
@@ -99,7 +97,7 @@ function refreshOverview() {
 function terminal(kind, value) {
   const name = kind === "source" ? "Entrée" : "Sortie";
   return '<div class="station ' + kind + '" data-station><span class="station-label">' + name +
-    '</span><div class="terminal"><strong>' + value + '</strong></div></div>';
+    '</span><div class="terminal"><i aria-hidden="true"></i><strong>' + value + '</strong></div></div>';
 }
 
 function renderBelt(keepScroll = true) {
@@ -114,20 +112,17 @@ function renderBelt(keepScroll = true) {
     return '<div class="station machine" data-color="' + machine.color + '" data-station>' +
       '<button type="button" class="module" data-select="' + i + '" aria-label="Poste ' + (i + 1) + ', ' + labelMachine(id) +
       '" aria-pressed="' + (selected === i) + '"' + (order?.locked ? " disabled" : "") + '>' +
-      '<span class="station-label">Poste ' + (i + 1) + '</span><span class="machine-face"><strong>' + machine.symbol +
-      '</strong><i class="rotor" aria-hidden="true"></i></span></button></div>';
+      '<span class="station-label">Poste ' + (i + 1) + '</span><span class="machine-face"><i class="signal" aria-hidden="true"></i><strong>' +
+      machine.symbol + '</strong><i class="rotor" aria-hidden="true"></i><i class="spark" aria-hidden="true"></i></span></button></div>';
   }).join("");
   rail.innerHTML = '<div class="belt" aria-hidden="true"></div>' + terminal("source", input ? format(input) : "—") +
     (modules || '<span class="hole">Installe une machine</span>') + terminal("exit", "—") +
-    '<span id="crate" class="crate" aria-hidden="true" hidden></span>';
+    lotDefinitions().map((_, i) => '<span ' + (i === 0 ? 'id="crate" ' : "") +
+      'class="crate" data-crate="' + i + '" aria-hidden="true" hidden></span>').join("");
   scroll.scrollLeft = keepScroll ? offset : 0;
   $("machine-count").textContent = chain.length + " / " + cap();
-  $("line-description").textContent = order?.locked ? "Installation scellée" : "Les lots circulent de gauche à droite";
-  $("lap-caption").textContent = laps > 1 ? "Boucle engagée ×" + laps : "Circuit direct";
-  $("factory-caption").textContent = !chain.length ? "Le tapis attend ses machines."
-    : laps > 1 ? "Chaque sortie revient à l’entrée jusqu’au dernier passage."
-    : "Chaque machine transmet son résultat au poste suivant.";
-  $("factory").classList.remove("moving");
+  $("lap-caption").textContent = laps > 1 ? "Boucle ×" + laps : "";
+  $("factory").classList.remove("moving", "delivered", "fault");
   $("line-state").textContent = "En attente";
 }
 
@@ -162,20 +157,18 @@ function renderConfig() {
 function renderStock() {
   const order = currentOrder();
   const stock = order ? order.stock : Object.keys(machines);
-  $("stock-caption").textContent = order?.locked ? "Réglage par le nombre d’entrée" : "Touche une machine pour l’installer.";
   $("machine-stock").innerHTML = stock ? stock.map(id => {
     const machine = machines[id];
     return '<button type="button" class="stock-item machine" data-install="' + id + '" data-color="' + machine.color +
       '" title="' + machine.detail + '" aria-label="Installer ' + labelMachine(id) + '"' +
       (draft().chain.length >= cap() ? " disabled" : "") + '><strong>' + machine.symbol + '</strong><span>' + machine.name + '</span></button>';
-  }).join("") : '<p class="stock-lock">Les machines sont déjà en place. Choisis un lot, puis observe la sortie.</p>';
+  }).join("") : '<p class="stock-lock">Ligne scellée</p>';
 }
 
 function renderLots() {
   const order = currentOrder();
   const result = session?.result || results();
-  $("shipment-title").textContent = order ? "Bordereau de livraison" : "Relevé de production";
-  $("shipment-sub").textContent = order ? "Une même chaîne pour chaque lot." : "Les valeurs sont calculées exactement.";
+  $("shipment-title").textContent = order ? "Lots" : "Résultat";
   $("reference").hidden = !order?.reference;
   $("reference").innerHTML = order?.reference ? "Ligne témoin " +
     order.reference.map(id => '<span class="op-chip">' + machines[id].symbol + '</span>').join("") : "";
@@ -196,7 +189,7 @@ function renderLots() {
 
 function renderTrace() {
   const order = currentOrder();
-  const frame = session?.frames[session.cursor];
+  const frame = session?.frames[session.cursor]?.[0];
   const row = frame && session.result.rows[frame.lot];
   const checkpoints = order?.checkpoints || [];
   const trace = $("trace");
@@ -219,32 +212,31 @@ function renderTrace() {
 
 function renderWorkshop() {
   const order = currentOrder();
-  const best = order && state.records[order.id];
-  const optimum = best === order?.min;
-  $("hint").hidden = !order;
+  $("workshop").hidden = !order;
   $("hint-text").textContent = order?.hint || "";
-  $("record").textContent = order ? (order.locked ? "Trouver l’entrée qui convient" :
-    best ? "Record : " + best + " · " + (optimum ? "Ligne optimale" : "Objectif : " + order.min)
-      : "Objectif d’efficacité : " + order.min + (order.min === 1 ? " machine" : " machines")) :
-    "Aucune commande à satisfaire";
-  $("lesson").hidden = !best;
-  $("lesson-title").textContent = best ? order.lesson[0] : "";
-  $("lesson-text").textContent = best ? order.lesson[1] : "";
-  $("next").hidden = !best;
-  $("next").textContent = state.level === orders.length - 1 ? "Ouvrir le bac à sable" : "Commande suivante";
-  $("workshop-help").textContent = order?.locked ? "Le bouton Pas à pas montre l’effet de chaque machine." :
-    "Sélectionne une machine installée pour la déplacer ou la retirer.";
+}
+
+function productionReady() {
+  return !!draft().chain.length && (!!currentOrder() || !!parse(draft().input));
 }
 
 function refreshButtons() {
-  const ready = !!draft().chain.length && (!!currentOrder() || !!parse(draft().input));
-  $("run").disabled = !ready;
-  $("run").innerHTML = session?.auto ? '<span aria-hidden="true">■</span> Mettre en pause' :
-    '<span aria-hidden="true">▶</span> ' + (session && !session.done ? "Reprendre" : "Lancer le lot");
+  const order = currentOrder();
+  const completed = order && (session ? session.done && session.result.success : !reworking && state.records[order.id]);
+  const ready = productionReady();
+  $("run").hidden = !!completed;
+  $("next").hidden = !completed;
+  $("explain").hidden = !order || !state.records[order.id];
+  $("next").textContent = state.level === orders.length - 1 ? "Ouvrir le bac à sable" : "Commande suivante";
+  $("run").textContent = session?.auto ? "Mettre en pause"
+    : session && !session.done ? "Reprendre"
+    : !draft().chain.length ? "Choisir une machine"
+    : !ready ? "Saisir un nombre"
+    : "Lancer";
   $("step").disabled = !ready || !!session?.auto;
   $("step").textContent = session && !session.done ? "Étape suivante" : "Pas à pas";
   $("undo").disabled = !history.length;
-  $("clear").disabled = !draft().chain.length || !!currentOrder()?.locked;
+  $("clear").disabled = !draft().chain.length || !!order?.locked;
   $("fast").checked = state.fast;
 }
 
@@ -266,6 +258,7 @@ function stop() {
 
 function edit(update, focusSelector, scrollToLast = false) {
   stop();
+  reworking = true;
   history.push({ ...draft(), chain: [...draft().chain] });
   if (history.length > 40) history.shift();
   update(draft());
@@ -293,53 +286,81 @@ function selectMode(mode, level = state.level) {
   stop();
   selected = -1;
   history = [];
+  reworking = false;
   state.mode = mode;
   state.level = level;
   storage.write();
   $("hint").open = false;
+  $("controls").open = false;
   render(false);
   $("order-title").focus();
 }
 
-function makeSession() {
+function makeSession(automatic) {
   const result = results();
   if (!result || !draft().chain.length) return null;
   const frames = [];
   const length = draft().chain.length;
+  const parallel = automatic && draft().laps === 1 && result.rows.length > 1;
   for (const [lot, row] of result.rows.entries()) {
     for (const [lap, pass] of row.passes.entries()) {
-      pass.forEach((value, station) => frames.push({ lot, lap, station, value }));
-      frames.push({ lot, lap, station: length + 1, value: pass.at(-1), departure: lap === row.passes.length - 1 });
+      const steps = pass.map((value, station) => ({ lot, lap, station, value }));
+      steps.push({ lot, lap, station: length + 1, value: pass.at(-1), departure: lap === row.passes.length - 1 });
+      if (parallel) {
+        steps.forEach((step, i) => (frames[i + lot] ||= []).push(step));
+      } else {
+        steps.forEach(step => frames.push([step]));
+      }
     }
   }
+  $("factory").classList.remove("delivered", "fault");
   $("rail-scroll").scrollLeft = 0;
-  return { result, frames, cursor: -1, arrived: 0, auto: false, done: false };
+  return { result, frames, cursor: -1, arrived: 0, auto: false, done: false, parallel };
 }
 
-function paintFrame(frame) {
+function positionCrates(frames) {
   const stations = $("rail").querySelectorAll("[data-station]");
-  const station = stations[frame.station];
-  $("rail").querySelector(".active")?.classList.remove("active");
-  station.classList.add("active");
-  const crate = $("crate");
-  const jump = frame.station === 0;
-  crate.classList.toggle("jump", jump);
-  crate.hidden = false;
-  crate.textContent = format(frame.value);
-  crate.style.left = station.offsetLeft + station.offsetWidth / 2 + "px";
-  $("rail").querySelector(".source strong").textContent = format(session.result.rows[frame.lot].passes[frame.lap][0]);
-  $("rail").querySelector(".exit strong").textContent = frame.station === stations.length - 1 ? format(frame.value) : "—";
-  $("lap-caption").textContent = "Passage " + (frame.lap + 1) + "/" + draft().laps;
-  $("line-state").textContent = "Lot " + (frame.lot + 1) + "/" + session.result.rows.length;
+  for (const frame of frames) {
+    const crate = $("rail").querySelector('[data-crate="' + frame.lot + '"]');
+    const station = stations[frame.station];
+    crate.style.left = station.offsetLeft + station.offsetWidth / 2 + "px";
+  }
+}
+
+function paintFrames(frames) {
+  const stations = $("rail").querySelectorAll("[data-station]");
+  const crates = $("rail").querySelectorAll("[data-crate]");
+  $("rail").querySelectorAll(".active").forEach(station => station.classList.remove("active"));
+  for (const [index, crate] of crates.entries()) {
+    const frame = frames.find(item => item.lot === index);
+    crate.hidden = !frame;
+    if (!frame) continue;
+    const station = stations[frame.station];
+    station.classList.add("active");
+    crate.classList.toggle("jump", frame.station === 0);
+    crate.textContent = format(frame.value);
+  }
+  positionCrates(frames);
+  const front = frames[0];
+  const source = frames.find(frame => frame.station === 0);
+  const exit = frames.find(frame => frame.station === stations.length - 1);
+  if (source) $("rail").querySelector(".source strong").textContent = format(source.value);
+  if (exit) $("rail").querySelector(".exit strong").textContent = format(exit.value);
+  else if (session.cursor === 0 || !session.parallel) $("rail").querySelector(".exit strong").textContent = "—";
+  $("lap-caption").textContent = draft().laps > 1 ? "Passage " + (front.lap + 1) + "/" + draft().laps : "";
+  $("line-state").textContent = session.parallel
+    ? session.arrived + "/" + session.result.rows.length + " livrés"
+    : "Lot " + (front.lot + 1) + "/" + session.result.rows.length;
   $("factory").classList.add("moving");
-  revealStation(station);
+  revealStation(stations[front.station]);
 }
 
 function finish() {
+  const moveFocus = document.activeElement === $("run");
   session.auto = false;
   session.done = true;
   $("factory").classList.remove("moving");
-  $("line-state").textContent = "Production terminée";
+  $("line-state").textContent = "Terminé";
   const order = currentOrder();
   if (!order) {
     status("Production terminée. Sortie : " + format(session.result.rows[0].output) + ".", "success");
@@ -347,8 +368,9 @@ function finish() {
     const used = draft().chain.length;
     state.records[order.id] = Math.min(used, state.records[order.id] || Infinity);
     storage.write();
-    status(used === order.min ? "Commande validée avec le minimum de machines. Découverte disponible." :
-      "Commande validée. Tu peux encore optimiser ta ligne.", "success");
+    $("factory").classList.add("delivered");
+    $("line-state").textContent = "Livraison validée";
+    status(used === order.min ? "Commande validée · Ligne optimale" : "Commande validée", "success");
     refreshOverview();
     renderWorkshop();
   } else {
@@ -356,16 +378,18 @@ function finish() {
     if (!session.result.prefixValid) reason = "Le premier poste doit être le doubleur ×2.";
     else if (!session.result.lapsValid) reason = "Vérifie le nombre de passages demandé.";
     else if (session.result.checkpoints.some(ok => !ok)) reason = "Compare les sorties intermédiaires à celles demandées.";
-    status("Commande incomplète. " + reason, "failure");
+    $("factory").classList.add("fault");
+    status(reason, "failure");
   }
   refreshButtons();
+  if (moveFocus && !$("next").hidden) $("next").focus({ preventScroll: true });
 }
 
 function advance() {
   if (!session || session.done) return;
-  const frame = session.frames[++session.cursor];
-  paintFrame(frame);
-  if (frame.departure) session.arrived++;
+  const frames = session.frames[++session.cursor];
+  session.arrived += frames.filter(frame => frame.departure).length;
+  paintFrames(frames);
   renderLots();
   if (session.cursor === session.frames.length - 1) {
     finish();
@@ -373,7 +397,7 @@ function advance() {
     timer = setTimeout(advance, state.fast || reducedMotion.matches ? 155 : 445);
   } else {
     $("factory").classList.remove("moving");
-    status("Lot " + (frame.lot + 1) + " · Passage " + (frame.lap + 1) + " · Valeur " + format(frame.value));
+    status(frames.length === 1 ? "Valeur : " + format(frames[0].value) : "Lots sur le tapis : " + frames.length);
   }
   refreshButtons();
 }
@@ -388,7 +412,7 @@ function start(automatic) {
     return;
   }
   if (!session || session.done) {
-    session = makeSession();
+    session = makeSession(automatic);
     if (selected >= 0) {
       selected = -1;
       $("rail").querySelectorAll(".module").forEach(module => module.setAttribute("aria-pressed", "false"));
@@ -404,8 +428,12 @@ function start(automatic) {
 
 function openDialog(type) {
   const journal = type === "journal";
-  $("dialog-title").textContent = journal ? "Carnet des découvertes" : "Les commandes";
-  if (journal) {
+  const discovery = type === "discovery";
+  $("dialog-title").textContent = discovery ? "Découverte" : journal ? "Carnet des découvertes" : "Les commandes";
+  if (discovery) {
+    const [title, explanation] = currentOrder().lesson;
+    $("dialog-body").innerHTML = '<article><h3>' + title + '</h3><p>' + explanation + '</p></article>';
+  } else if (journal) {
     $("dialog-body").innerHTML = orders.filter(order => state.records[order.id]).map(order =>
       '<article><h3>' + order.lesson[0] + '</h3><p>' + order.lesson[1] + '</p></article>').join("") ||
       '<p>Termine une première commande pour inscrire ta première découverte.</p>';
@@ -436,7 +464,18 @@ $("next").onclick = () => {
   if (state.level < orders.length - 1) selectMode("campaign", state.level + 1);
   else selectMode("sandbox");
 };
-$("run").onclick = () => start(true);
+$("run").onclick = () => {
+  if (!draft().chain.length) {
+    const first = $("machine-stock").querySelector("button");
+    first?.focus();
+    first?.scrollIntoView({ block: "nearest" });
+  } else if (!productionReady()) {
+    $("free-input").focus();
+  } else {
+    start(true);
+  }
+};
+$("explain").onclick = () => openDialog("discovery");
 $("step").onclick = () => start(false);
 $("fast").onchange = event => { state.fast = event.target.checked; storage.write(); };
 $("machine-stock").onclick = event => {
@@ -498,6 +537,7 @@ $("config").oninput = event => {
 $("undo").onclick = () => {
   if (!history.length) return;
   stop();
+  reworking = true;
   selected = -1;
   Object.assign(draft(), history.pop());
   storage.write();
@@ -510,10 +550,8 @@ $("clear").onclick = () => {
   }
 };
 window.addEventListener("resize", () => {
-  const frame = session?.frames[session.cursor];
-  if (!frame) return;
-  const station = $("rail").querySelectorAll("[data-station]")[frame.station];
-  $("crate").style.left = station.offsetLeft + station.offsetWidth / 2 + "px";
+  const frames = session?.frames[session.cursor];
+  if (frames) positionCrates(frames);
 });
 
 render(false);
