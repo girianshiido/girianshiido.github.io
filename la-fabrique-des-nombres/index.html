@@ -7,9 +7,9 @@
   <meta name="description" content="Construis une usine de transformations et explore les mathématiques en faisant circuler des nombres.">
   <title>La Fabrique des nombres</title>
   <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 40 40'%3E%3Crect width='40' height='40' rx='9' fill='%23ffcf70'/%3E%3Cpath d='M8 26V16l8 5v-6l8 6v-9h5l2 14v5H8z' fill='%2312181a'/%3E%3C/svg%3E">
-  <link rel="stylesheet" href="./style.css?v=2">
-  <script defer src="./engine.js?v=2"></script>
-  <script defer src="./game.js?v=2"></script>
+  <link rel="stylesheet" href="./style.css?v=3">
+  <script defer src="./engine.js?v=3"></script>
+  <script defer src="./game.js?v=3"></script>
   <script defer src="./network.js?v=2"></script>
 </head>
 <body>
@@ -35,20 +35,19 @@
       <div>
         <div id="order-kicker" class="eyebrow"></div>
         <h1 id="order-title" tabindex="-1"></h1>
-        <p id="brief"></p>
+        <p id="tutorial" hidden></p>
       </div>
       <div class="overview-tools">
         <button type="button" id="map" class="quiet">Plan <span id="map-count"></span></button>
-        <div id="progress" class="progress" role="progressbar" aria-label="Commandes terminées" aria-valuemin="0"></div>
       </div>
     </section>
 
-    <div class="layout">
+    <div class="layout campaign-layout">
       <section class="floor panel" aria-labelledby="line-title">
         <header class="panel-head">
           <div class="panel-name">
             <span class="panel-icon amber-icon" aria-hidden="true">≋</span>
-            <h2 id="line-title">Ligne de production</h2>
+            <h2 id="line-title">Ligne</h2>
           </div>
           <div id="machine-count" class="pill"></div>
         </header>
@@ -81,6 +80,7 @@
         </div>
       </section>
 
+      <div class="campaign-side">
       <section class="stock panel" aria-labelledby="stock-title">
         <header class="panel-head">
           <div class="panel-name">
@@ -99,13 +99,12 @@
           </div>
         </header>
         <div id="reference" class="reference" hidden></div>
+        <p id="orbit-rule" class="orbit-rule" hidden>2 doit changer puis revenir. 3 doit rester fixe.</p>
         <div id="lots" class="lots"></div>
         <div id="trace" class="trace" hidden></div>
       </section>
 
-      <aside id="workshop" class="workshop">
-        <details id="hint"><summary>Indice</summary><p id="hint-text"></p></details>
-      </aside>
+      </div>
     </div>
   </div>
     <section id="network-view" aria-labelledby="network-title" hidden>

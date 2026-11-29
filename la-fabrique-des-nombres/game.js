@@ -59,7 +59,7 @@ function results() {
   const { chain, laps, input } = draft();
   if (order) return assess(order, chain, laps, input);
   const value = parse(input);
-  return value ? { rows: [{ ...run(value, chain, laps), expected: null }], checkpoints: [] } : null;
+  return value ? { rows: [{ ...run(value, chain, laps), expected: null }] } : null;
 }
 
 function labelMachine(id) {
@@ -71,13 +71,6 @@ function status(message, type = "") {
   $("run-status").textContent = message;
 }
 
-function idleStatus() {
-  const order = currentOrder();
-  if (order?.locked) status("Choisis le lot à injecter.");
-  else if (order) status("Objectif : " + order.min + (order.min === 1 ? " machine" : " machines"));
-  else status("");
-}
-
 function refreshOverview() {
   const order = currentOrder();
   const count = Object.keys(state.records).length;
@@ -87,11 +80,10 @@ function refreshOverview() {
     ? chapters[order.chapter] + " · Commande " + String(state.level + 1).padStart(2, "0")
     : "";
   $("order-title").textContent = order?.title || "Bac à sable";
-  $("brief").textContent = order?.brief || "Compose et teste ta propre ligne.";
+  const tutorial = order?.tutorial && !state.records[order.id] ? order.tutorial : "";
+  $("tutorial").hidden = !tutorial;
+  $("tutorial").textContent = tutorial;
   $("map-count").textContent = count + "/" + orders.length;
-  $("progress").setAttribute("aria-valuenow", count);
-  $("progress").setAttribute("aria-valuemax", orders.length);
-  $("progress").innerHTML = '<span style="width:' + (count / orders.length * 100) + '%"></span>';
 }
 
 function terminal(kind, value) {
@@ -116,7 +108,7 @@ function renderBelt(keepScroll = true) {
       machine.symbol + '</strong><i class="rotor" aria-hidden="true"></i><i class="spark" aria-hidden="true"></i></span></button></div>';
   }).join("");
   rail.innerHTML = '<div class="belt" aria-hidden="true"></div>' + terminal("source", input ? format(input) : "—") +
-    (modules || '<span class="hole">Installe une machine</span>') + terminal("exit", "—") +
+    (modules || '<span class="hole" aria-hidden="true"></span>') + terminal("exit", "—") +
     lotDefinitions().map((_, i) => '<span ' + (i === 0 ? 'id="crate" ' : "") +
       'class="crate" data-crate="' + i + '" aria-hidden="true" hidden></span>').join("");
   scroll.scrollLeft = keepScroll ? offset : 0;
@@ -131,6 +123,7 @@ function renderConfig() {
   const { laps, input, chain } = draft();
   const maxLaps = order ? (order.maxLaps || 1) : SANDBOX_LAPS;
   const fields = [];
+  if (order?.prefix) fields.push('<span class="pill">Premier poste : ' + machines[order.prefix].symbol + '</span>');
   if (!order) {
     fields.push('<label for="free-input">Entrée</label><input id="free-input" type="text" maxlength="16" autocomplete="off" aria-describedby="run-status">');
   } else if (order.inputs) {
@@ -170,50 +163,36 @@ function renderLots() {
   const result = session?.result || results();
   $("shipment-title").textContent = order ? "Lots" : "Résultat";
   $("reference").hidden = !order?.reference;
+  $("orbit-rule").hidden = !order?.orbits;
   $("reference").innerHTML = order?.reference ? "Ligne témoin " +
     order.reference.map(id => '<span class="op-chip">' + machines[id].symbol + '</span>').join("") : "";
   const rows = lotDefinitions().map(([value], i) => {
     const row = result?.rows[i];
     const ready = session && i < session.arrived;
-    const verdict = ready && order ? (row.match ? "match" : "miss") : "";
-    return '<div class="lot" role="row"><span role="cell">' + (parse(value) ? format(parse(value)) : "—") +
+    const match = ready && order ? row.match && row.orbitMatch : null;
+    const verdict = match === null ? "" : match ? "match" : "miss";
+    const report = match === null ? "" : match
+      ? ' <span class="sr-only">conforme</span><span aria-hidden="true">✓</span>'
+      : ' <span class="sr-only">non conforme</span><span aria-hidden="true">×</span>';
+    return '<div class="lot net-lot" role="row"><span role="cell">' + (parse(value) ? format(parse(value)) : "—") +
       '</span><span role="cell">' + (row?.expected ? format(row.expected) : "—") +
-      '</span><span role="cell" class="' + verdict + '">' + (ready ? format(row.output) : "—") +
-      '</span><span role="cell" class="mark ' + verdict + '">' + (verdict === "match" ? "Conforme" : verdict === "miss" ? "Écart" : "—") + '</span></div>';
+      '</span><span role="cell" class="' + verdict + '">' + (ready ? format(row.output) : "—") + report + '</span></div>';
   });
-  $("lots").innerHTML = '<div role="table" aria-label="Lots"><div class="lot-head" role="row"><span role="columnheader">Entrée</span>' +
-    '<span role="columnheader">Cible</span><span role="columnheader">Sortie</span><span role="columnheader">Contrôle</span></div>' +
-    rows.join("") + "</div>";
+  $("lots").innerHTML = '<div role="table" aria-label="Lots"><div class="lot-head net-lot" role="row"><span role="columnheader">Entrée</span>' +
+    '<span role="columnheader">Cible</span><span role="columnheader">Sortie</span></div>' + rows.join("") + "</div>";
   renderTrace();
 }
 
 function renderTrace() {
-  const order = currentOrder();
-  const frame = session?.frames[session.cursor]?.[0];
-  const row = frame && session.result.rows[frame.lot];
-  const checkpoints = order?.checkpoints || [];
+  const frame = session?.showTrace && session.frames[session.cursor]?.[0];
   const trace = $("trace");
-  trace.hidden = !frame && !checkpoints.length;
-  trace.innerHTML = checkpoints.length ? '<p>Sorties attendues par passage</p><div class="trace-stack">' +
-    checkpoints.map((goal, i) => '<span>' + (i + 1) + ' : ' + format(parse(goal)) + '</span>').join("") + '</div>' : "";
+  trace.hidden = !frame;
+  trace.replaceChildren();
   if (!frame) return;
-  const values = row.passes[frame.lap].slice(0, frame.station + 1)
+  const pass = session.result.rows[frame.lot].passes[frame.lap];
+  const values = pass.slice(0, frame.station + 1)
     .map(value => '<span>' + format(value) + '</span>').join('<b aria-hidden="true">›</b>');
-  trace.innerHTML += '<p>Lot ' + (frame.lot + 1) + ' · Passage ' + (frame.lap + 1) + '</p><div class="trace-stack">' + values + '</div>';
-  if (row.passes.length > 1) {
-    const completedPasses = frame.lap + Number(frame.station >= draft().chain.length);
-    trace.innerHTML += '<p>Sorties des passages effectués</p><div class="trace-stack">' +
-      row.passes.slice(0, completedPasses).map((pass, i) => {
-        const verdict = checkpoints[i] ? (session.result.checkpoints[i] ? "match" : "miss") : "";
-        return '<span class="' + verdict + '">' + (i + 1) + ' : ' + format(pass.at(-1)) + '</span>';
-      }).join("") + '</div>';
-  }
-}
-
-function renderWorkshop() {
-  const order = currentOrder();
-  $("workshop").hidden = !order;
-  $("hint-text").textContent = order?.hint || "";
+  trace.innerHTML = '<p>Lot ' + (frame.lot + 1) + ' · Passage ' + (frame.lap + 1) + '</p><div class="trace-stack">' + values + '</div>';
 }
 
 function productionReady() {
@@ -246,9 +225,8 @@ function render(keepScroll = true) {
   renderConfig();
   renderStock();
   renderLots();
-  renderWorkshop();
   refreshButtons();
-  idleStatus();
+  status("");
 }
 
 function stop() {
@@ -290,7 +268,6 @@ function selectMode(mode, level = state.level) {
   state.mode = mode;
   state.level = level;
   storage.write();
-  $("hint").open = false;
   $("controls").open = false;
   render(false);
   $("order-title").focus();
@@ -315,7 +292,7 @@ function makeSession(automatic) {
   }
   $("factory").classList.remove("delivered", "fault");
   $("rail-scroll").scrollLeft = 0;
-  return { result, frames, cursor: -1, arrived: 0, auto: false, done: false, parallel };
+  return { result, frames, cursor: -1, arrived: 0, auto: false, done: false, parallel, showTrace: !automatic };
 }
 
 function positionCrates(frames) {
@@ -372,12 +349,10 @@ function finish() {
     $("line-state").textContent = "Livraison validée";
     status(used === order.min ? "Commande validée · Ligne optimale" : "Commande validée", "success");
     refreshOverview();
-    renderWorkshop();
   } else {
-    let reason = "Vérifie les sorties du bordereau.";
+    let reason = "Sortie non conforme.";
     if (!session.result.prefixValid) reason = "Le premier poste doit être le doubleur ×2.";
-    else if (!session.result.lapsValid) reason = "Vérifie le nombre de passages demandé.";
-    else if (session.result.checkpoints.some(ok => !ok)) reason = "Compare les sorties intermédiaires à celles demandées.";
+    else if (session.result.rows.some(row => !row.orbitMatch)) reason = "Comportement du lot non conforme.";
     $("factory").classList.add("fault");
     status(reason, "failure");
   }
@@ -422,7 +397,8 @@ function start(automatic) {
   }
   if (!session) return;
   session.auto = automatic;
-  if (automatic) status("Production en cours…");
+  session.showTrace = !automatic;
+  if (automatic) status("");
   advance();
 }
 
@@ -532,7 +508,7 @@ $("config").oninput = event => {
   renderBelt();
   renderLots();
   refreshButtons();
-  idleStatus();
+  status("");
 };
 $("undo").onclick = () => {
   if (!history.length) return;
