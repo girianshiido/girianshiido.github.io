@@ -1,0 +1,33 @@
+{
+  "id": "dictee-2",
+  "title": "Dictée 2 : Björk (Islande)",
+  "words": [
+    { "id": "europe", "parts": "Eu|rope", "ipa": "ø ʁɔp", "group": "Noms", "voice": { "word": "Europe.", "syllables": ["eux.", null] } },
+    { "id": "islande", "parts": "Is|lande", "ipa": "is lɑ̃d", "group": "Noms", "voice": { "word": "Islande.", "syllables": [null, "lande."] } },
+    { "id": "artiste", "parts": "ar|tiste", "ipa": "aʁ tist", "group": "Noms", "voice": { "word": "artiste." } },
+    { "id": "nord", "parts": "nord", "ipa": "nɔʁ", "group": "Noms", "voice": { "word": "nord." } },
+    { "id": "monde", "parts": "monde", "ipa": "mɔ̃d", "group": "Noms", "voice": { "word": "monde." } },
+    { "id": "age", "parts": "âge", "ipa": "aʒ", "group": "Noms", "voice": { "word": "âge." } },
+    { "id": "musique", "parts": "mu|sique", "ipa": "my zik", "group": "Noms", "voice": { "word": "musique.", "syllables": ["mû.", "zic."] } },
+    { "id": "famille", "parts": "fa|mille", "ipa": "fa mij", "group": "Noms", "voice": { "word": "famille.", "syllables": ["fa.", null] } },
+    { "id": "chanter", "parts": "chan|ter", "ipa": "ʃɑ̃ te", "group": "Verbes", "voice": { "word": "chanter.", "syllables": ["chant.", "thé."] } },
+    { "id": "jouer", "parts": "jou|er", "ipa": "ʒu e", "group": "Verbes", "voice": { "word": "jouer.", "syllables": ["joue.", "hé."] } },
+    { "id": "entier", "parts": "en|tier", "ipa": "ɑ̃ tje", "group": "Adjectifs", "voice": { "word": "entier.", "syllables": ["an.", null] } },
+    { "id": "entiere", "parts": "en|tière", "ipa": "ɑ̃ tjɛʁ", "group": "Adjectifs", "voice": { "word": "entière.", "syllables": ["an.", "tiers."] } },
+    { "id": "connu", "parts": "con|nu", "ipa": "kɔ ny", "group": "Adjectifs", "voice": { "word": "connu.", "syllables": [null, "nu."] } },
+    { "id": "connue", "parts": "con|nue", "ipa": "kɔ ny", "group": "Adjectifs", "voice": { "word": "connue.", "syllables": [null, "nue."] } },
+    { "id": "jeune", "parts": "jeune", "ipa": "ʒœn", "group": "Adjectifs", "voice": { "word": "jeune." } },
+    { "id": "dans", "parts": "dans", "ipa": "dɑ̃", "group": "Mots invariables", "voice": { "word": "dans." } },
+    { "id": "qui", "parts": "qui", "ipa": "ki", "group": "Mots invariables", "voice": { "word": "qui." } },
+    { "id": "plus", "parts": "plus", "ipa": "ply", "group": "Mots invariables" },
+    { "id": "puis", "parts": "puis", "ipa": "pɥi", "group": "Mots invariables", "voice": { "word": "puis." } },
+    { "id": "des", "parts": "dès", "ipa": "dɛ", "group": "Mots invariables", "voice": { "word": "dès." } }
+  ],
+  "sounds": [
+    { "sound": "an", "wordIds": ["islande", "chanter", "dans"], "color": "#d47b66" },
+    { "sound": "en", "wordIds": ["entier", "entiere"], "color": "#5e8ca8" },
+    { "sound": "er", "wordIds": ["chanter", "jouer", "entier"], "color": "#6286bc" },
+    { "sound": "u", "wordIds": ["musique", "connu", "connue", "plus"], "color": "#54a99a" },
+    { "sound": "qu", "wordIds": ["musique", "qui"], "color": "#a884d8" }
+  ]
+}

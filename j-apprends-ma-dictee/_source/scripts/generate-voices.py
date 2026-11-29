@@ -199,7 +199,11 @@ def recordings():
             destination = Path(pack["id"]) / entry["id"]
             sounds = iter(syllables)
             phrase = "".join(" " if part in SEPARATORS else next(sounds) for part in parts)
-            word_text = PRONUNCIATION.get(spelling, f"[[{phrase}]]")
+            voice = entry.get("voice", {})
+            syllable_texts = voice.get("syllables", [None] * len(syllables))
+            if len(syllable_texts) != len(syllables):
+                raise ValueError(f"Nombre de pistes syllabiques incorrect pour {spelling}.")
+            word_text = voice.get("word") or PRONUNCIATION.get(spelling, f"[[{phrase}]]")
             yield destination / "mot.wav", word_text
             for index, (part, phonemes) in enumerate(zip(spoken_parts, syllables), 1):
                 # With SIWIS, the ordinary French phonemization of « eau »
@@ -231,7 +235,7 @@ def recordings():
                     text = "raque."
                 elif part in PRONUNCIATION:
                     text = PRONUNCIATION[part]
-                yield destination / f"s{index}.wav", text
+                yield destination / f"s{index}.wav", syllable_texts[index - 1] or text
             letters.update(letter.lower() for letter in spelling if letter not in SEPARATORS)
     for letter in sorted(letters):
         yield Path("lettres") / f"{ord(letter)}.wav", LETTERS[letter]

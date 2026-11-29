@@ -1,6 +1,7 @@
 import dictee6 from "../packs/dictee-6.json";
+import dictee2 from "../packs/dictee-2.json";
 
-export const PACKS = [dictee6];
+export const PACKS: Pack[] = [dictee6, dictee2];
 type PackEntry = (typeof dictee6.words)[number] & { legacyPrefix?: string };
 export type Pack = Omit<typeof dictee6, "words"> & { words: PackEntry[] };
 export type VariantId = "syllables" | "letters";

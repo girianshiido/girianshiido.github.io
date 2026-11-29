@@ -4,6 +4,8 @@ Cette version de La Fabrique des Mots est publiée à l’adresse https://girian
 
 Chaque pack est décrit dans `packs/`. Le champ `parts` contient les cartes syllabiques et les séparateurs, délimités par `|`. Le champ `ipa` donne un groupe de phonèmes par carte audible. Les espaces, apostrophes et traits d’union figurent déjà sur le plateau à l’étape des lettres. Le titre, les entrées et les familles de sons restent propres à chaque pack. Pour ajouter une dictée, déclare son fichier dans `src/packs.ts` et place ses dessins dans `public/illustrations/<id-du-pack>/`.
 
+Le champ facultatif `voice` permet de donner à Piper un texte pour le mot entier (`word`) ou pour chaque syllabe audible (`syllables`). Une valeur `null` dans la liste conserve la transcription phonétique de la syllabe.
+
 La publication contient les fichiers statiques à la racine du jeu et les sources dans `_source/`. Pour reconstruire depuis `_source/` :
 
 ```sh
