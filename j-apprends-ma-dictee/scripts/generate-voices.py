@@ -131,7 +131,7 @@ def recordings():
                 elif spelling == "fillette" and part == "llette":
                     text = "yette."
                 elif spelling == "parents" and part == "pa":
-                    text = "pas."
+                    text = "à pas."
                 elif spelling == "caractère" and part == "rac":
                     text = "raque."
                 elif part in PRONUNCIATION:
