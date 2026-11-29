@@ -1,0 +1,96 @@
+"""Enregistre les dictées avec Piper et retire le silence initial des WAV livrés."""
+import argparse
+import json
+import wave
+from pathlib import Path
+
+import numpy as np
+from piper import PiperVoice, SynthesisConfig
+
+ROOT = Path(__file__).resolve().parents[1]
+LETTERS = {
+    "a": "[[a]]", "b": "[[be]]", "c": "[[se]]", "d": "[[de]]",
+    "e": "[[ə]]", "f": "[[ɛf]]", "g": "[[ʒe]]", "h": "[[aʃ]]",
+    "i": "[[i]]", "j": "[[ʒi]]", "k": "[[ka]]", "l": "[[ɛl]]",
+    "m": "[[ɛm]]", "n": "[[ɛn]]", "o": "[[o]]", "p": "[[pe]]",
+    "q": "[[ky]]", "r": "[[ɛʁ]]", "s": "[[ɛs]]", "t": "[[te]]",
+    "u": "[[y]]", "v": "[[ve]]", "w": "double vé", "x": "[[iks]]",
+    "y": "i grec", "z": "[[zɛd]]",
+    "à": "a accent grave", "â": "a accent circonflexe",
+    "ç": "c cédille", "é": "e accent aigu", "è": "e accent grave",
+    "ê": "e accent circonflexe", "ë": "e tréma", "î": "i accent circonflexe",
+    "ï": "i tréma", "ô": "o accent circonflexe", "ù": "u accent grave",
+    "û": "u accent circonflexe", "ü": "u tréma", "ÿ": "i grec tréma",
+    "œ": "o e liés", "æ": "a e liés",
+}
+IPA_PHRASES = {"un auteur": "œ̃ notœʁ", "un enfant": "œ̃ nɑ̃fɑ̃"}
+SEPARATORS = {" ", "’", "-"}
+
+
+def onset(samples, rate):
+    """Premier bloc de 1 ms dans une attaque durable au-dessus de −50 dBFS."""
+    size = round(rate / 1000)
+    frames = samples[:len(samples) // size * size].reshape(-1, size).astype(np.float64)
+    loud = np.sqrt(np.mean(frames ** 2, axis=1)) >= 104
+    persistent = np.convolve(loud.astype(int), np.ones(8, dtype=int), mode="valid") >= 4
+    matches = np.flatnonzero(loud[:len(persistent)] & persistent)
+    if not len(matches):
+        raise ValueError("Enregistrement silencieux.")
+    return int(matches[0]) * size
+
+
+def write_clip(voice, text, destination):
+    config = SynthesisConfig(length_scale=1.06, noise_scale=0.42, noise_w_scale=0.42, volume=0.86)
+    chunks = list(voice.synthesize(text, syn_config=config))
+    rate = chunks[0].sample_rate
+    samples = np.concatenate([chunk.audio_int16_array for chunk in chunks])
+    start = onset(samples, rate)
+    samples = samples[max(0, start - round(rate * 0.002)):].copy()
+    fade = round(rate * 0.0015)
+    samples[:fade] = samples[:fade] * np.linspace(0, 1, fade)
+    destination.parent.mkdir(parents=True, exist_ok=True)
+    with wave.open(str(destination), "wb") as stream:
+        stream.setparams((1, 2, rate, len(samples), "NONE", "not compressed"))
+        stream.writeframes(samples.astype("<i2").tobytes())
+    with wave.open(str(destination), "rb") as stream:
+        measured = onset(np.frombuffer(stream.readframes(stream.getnframes()), dtype="<i2"), rate) * 1000 / rate
+    if measured > 10:
+        raise ValueError(f"{destination} commence par {measured:.1f} ms de silence.")
+    return measured
+
+
+def recordings():
+    letters = set()
+    for pack_path in sorted((ROOT / "packs").glob("*.json")):
+        pack = json.loads(pack_path.read_text())
+        for entry in pack["words"]:
+            parts = entry["parts"].split("|")
+            spelling = "".join(parts)
+            syllables = entry["ipa"].split()
+            if len(syllables) != sum(part not in SEPARATORS for part in parts):
+                raise ValueError(f"Découpage et phonèmes incompatibles pour {spelling}.")
+            destination = Path(pack["id"]) / entry["id"]
+            sounds = iter(syllables)
+            phrase = "".join(" " if part in SEPARATORS else next(sounds) for part in parts)
+            phrase = IPA_PHRASES.get(spelling, phrase)
+            yield destination / "mot.wav", f"[[{phrase}]]"
+            for index, phonemes in enumerate(syllables, 1):
+                yield destination / f"s{index}.wav", f"[[{phonemes}]]"
+            letters.update(letter.lower() for letter in spelling if letter not in SEPARATORS)
+    for letter in sorted(letters):
+        yield Path("lettres") / f"{ord(letter)}.wav", LETTERS[letter]
+
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("model", type=Path, help="Chemin de la voix Piper .onnx")
+    parser.add_argument("--output", type=Path, default=ROOT / "public/audio")
+    args = parser.parse_args()
+
+    voice = PiperVoice.load(args.model)
+    durations = [write_clip(voice, text, args.output / path) for path, text in recordings()]
+    print(f"{len(durations)} fichiers WAV. Silence initial maximal : {max(durations):.2f} ms.")
+
+
+if __name__ == "__main__":
+    main()
