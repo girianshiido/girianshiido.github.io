@@ -75,6 +75,22 @@ def isolate_after_a(samples, rate):
     return np.clip(isolated, -32768, 32767)
 
 
+def focus_b_release(samples, rate):
+    """Raccourcit la présonorisation pour mieux entendre la détente du b."""
+    size = round(rate * 0.005)
+    frames = samples[:len(samples) // size * size].reshape(-1, size).astype(np.float64)
+    power = np.mean(frames ** 2, axis=1)
+    changes = np.mean(np.diff(frames, axis=1) ** 2, axis=1)
+    release = np.flatnonzero((power >= power.max() * 0.04) & (changes >= power * 0.006))
+    if not len(release):
+        return samples
+    start = max(0, (int(release[0]) - 3) * size)
+    result = samples[start:].astype(np.float64)
+    fade = round(rate * 0.0015)
+    result[:fade] *= np.linspace(0, 1, fade)
+    return result
+
+
 def tighten_stop_release(samples, rate, final_t=False):
     """Réduit le souffle à l’attaque et, pour « tite », isole le t final."""
     size = round(rate * 0.005)
@@ -160,6 +176,8 @@ def write_clip(voice, text, destination):
         samples = shorten_vowel(samples, rate, 0.22)
     elif text in {"à pas.", "[[a pə]]"}:
         samples = isolate_after_a(samples, rate)
+    elif text == "bi.":
+        samples = focus_b_release(samples, rate)
     elif text in {"thé.", "[[ti]]", "pu.", "Tite."}:
         samples = tighten_stop_release(samples, rate, final_t=text == "Tite.")
     elif text == "raque.":
@@ -197,6 +215,8 @@ def recordings():
                     text = "pu."
                 elif spelling == "se retrouver" and part == "trou":
                     text = "trou."
+                elif spelling == "adorer" and part == "do":
+                    text = "do."
                 elif spelling == "écouter" and part == "é":
                     text = "hé."
                 elif spelling == "fillette" and part == "llette":
