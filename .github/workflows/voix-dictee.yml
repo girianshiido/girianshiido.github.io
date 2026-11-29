@@ -2,7 +2,7 @@ name: Voix Piper de la dictée
 on:
   push:
     branches: [build/j-apprends-ma-dictee-voix]
-    paths: [.github/workflows/voix-dictee.yml]
+    paths: [.github/workflows/voix-dictee.yml, j-apprends-ma-dictee/scripts/generate-voices.py, 'j-apprends-ma-dictee/packs/**']
 permissions:
   contents: write
 jobs:
