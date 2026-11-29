@@ -9,11 +9,12 @@
   <link rel="manifest" href="./manifest.webmanifest">
   <link rel="icon" type="image/png" href="./icon-192.png">
   <link rel="apple-touch-icon" href="./icon-192.png">
-  <link rel="stylesheet" href="./style.css?v=4">
-  <script defer src="./engine.js?v=4"></script>
-  <script defer src="./game.js?v=4"></script>
-  <script defer src="./network.js?v=4"></script>
-  <script defer src="./app.js?v=4"></script>
+  <link rel="stylesheet" href="./style.css?v=5">
+  <script defer src="./engine.js?v=5"></script>
+  <script defer src="./sound.js?v=5"></script>
+  <script defer src="./game.js?v=5"></script>
+  <script defer src="./network.js?v=5"></script>
+  <script defer src="./app.js?v=5"></script>
 </head>
 <body>
   <a id="skip-link" class="skip" href="#home">Aller au contenu</a>
@@ -26,6 +27,7 @@
         <button type="button" id="install-app" class="quiet">Installer le jeu</button>
         <button type="button" id="update-app" class="quiet" hidden>Vérifier la mise à jour</button>
       </div>
+      <button type="button" id="title-sound" class="quiet title-sound">Audio</button>
       <div class="title-meta">
         <span id="home-progress" hidden></span>
         <p id="app-status" class="run-status" role="status"></p>
@@ -43,7 +45,10 @@
         <button type="button" id="sandbox" aria-pressed="false">Bac à sable</button>
         <button type="button" id="network-open" aria-pressed="false">Réseau</button>
       </nav>
-      <button type="button" id="journal" class="quiet journal"><span aria-hidden="true">▤</span> Carnet</button>
+      <div class="header-controls">
+        <button type="button" id="game-sound" class="quiet audio-button" aria-label="Réglages audio"><span aria-hidden="true">♫</span></button>
+        <button type="button" id="journal" class="quiet journal">Carnet</button>
+      </div>
     </div>
   </header>
 
@@ -167,6 +172,16 @@
     <footer><span>La Fabrique des nombres</span><span id="save-status">Progression enregistrée sur cet appareil</span></footer>
   </main>
 
+  <dialog id="sound-dialog" aria-labelledby="sound-title">
+    <header><h2 id="sound-title">Audio</h2><form method="dialog"><button type="submit" class="quiet">Fermer</button></form></header>
+    <div class="sound-controls">
+      <label for="music-level">Musique <output id="music-percent" for="music-level"></output></label>
+      <input type="range" id="music-level" min="0" max="100" step="1">
+      <label for="fx-level">Bruitages <output id="fx-percent" for="fx-level"></output></label>
+      <input type="range" id="fx-level" min="0" max="100" step="1">
+      <button type="button" id="mute-sound" class="quiet" aria-pressed="false">Couper le son</button>
+    </div>
+  </dialog>
   <dialog id="install-dialog" aria-labelledby="install-title">
     <header><h2 id="install-title">Installer le jeu</h2><form method="dialog"><button type="submit" class="quiet">Fermer</button></form></header>
     <p id="install-instructions"></p>

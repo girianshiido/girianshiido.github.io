@@ -1,13 +1,14 @@
 "use strict";
 
 const CACHE_PREFIX = "fabrique-nombres-shell-";
-const SHELL_CACHE = CACHE_PREFIX + "4";
+const SHELL_CACHE = CACHE_PREFIX + "5";
 const scope = self.registration.scope;
 const shell = new URL("index.html", scope).href;
 const resources = [
-  "index.html", "style.css?v=4", "engine.js?v=4", "game.js?v=4",
-  "network.js?v=4", "app.js?v=4", "atelier.webp", "manifest.webmanifest",
-  "icon-192.png", "icon-512.png"
+  "index.html", "style.css?v=5", "engine.js?v=5", "game.js?v=5",
+  "network.js?v=5", "app.js?v=5", "atelier.webp", "manifest.webmanifest",
+  "icon-192.png", "icon-512.png", "sound.js?v=5",
+  "audio/lampes-de-veille.mp3", "audio/les-convoyeurs.mp3", "audio/relais-de-cuivre.mp3"
 ].map(path => new URL(path, scope).href);
 const managed = new Set(resources);
 

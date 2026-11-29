@@ -3,6 +3,7 @@
 
   const { machines, parse, format, equal, runCircuit, contracts } = window.Fabrique;
   const id = name => document.getElementById(name);
+  const cue = (name, detail) => window.FabriqueSound?.play(name, detail);
   const reduced = matchMedia("(prefers-reduced-motion: reduce)");
   const SAVE = "fabrique-reseau-v1";
   const CAP = 4;
@@ -196,7 +197,10 @@
     const lastMachine = Math.max(...lines.map(line => line.length));
     function advance() {
       paintNetworkValues();
+      const operation = frame.tick && lines.find(line => line.length >= frame.tick)?.[frame.tick - 1];
+      if (operation) cue("machine", machines[operation].color);
       if (frame.fused) {
+        cue("merge");
         rowResults.push({ ...frame.result, match: equal(frame.result.output, target) });
         renderNetworkLots();
         if (index + 1 === contract().lots.length) {
@@ -220,12 +224,14 @@
     delivered = rowResults.every(row => row.match);
     const cost = config().lines.reduce((sum, line) => sum + line.length, 0);
     if (delivered) {
+      cue("success");
       records[contract().key] = Math.min(records[contract().key] || Infinity, cost);
       save();
       renderContracts();
       networkStatus(cost === contract().min ? "Livré · Réseau optimal" : "Livré · " + cost + " machines", "success");
       id("network-note").open = true;
     } else {
+      cue("miss");
       networkStatus("Une sortie diffère de sa cible.", "failure");
     }
     paintNetworkValues();
@@ -258,6 +264,7 @@
     } else if (remove) {
       const branch = Number(remove.dataset.branch);
       selectedLine = branch;
+      cue("remove");
       editNetwork(data => data.lines[branch].splice(Number(remove.dataset.remove), 1));
       id("network-lanes").querySelector('[data-lane-select="' + branch + '"]').focus({ preventScroll: true });
     }
@@ -267,6 +274,7 @@
     const button = event.target.closest("[data-network-add]");
     if (!button || config().lines[selectedLine].length >= CAP) return;
     const machine = button.dataset.networkAdd;
+    cue("install");
     editNetwork(data => data.lines[selectedLine].push(machine));
     const replacement = id("network-stock").querySelector('[data-network-add="' + machine + '"]');
     if (!replacement.disabled) replacement.focus({ preventScroll: true });
@@ -274,6 +282,7 @@
 
   id("network-run").addEventListener("click", () => {
     if (active) {
+      cue("pause");
       stopNetwork();
       renderNetwork();
       networkStatus("Production arrêtée.");
@@ -289,6 +298,7 @@
     }
     stopNetwork();
     active = true;
+    cue("launch");
     renderNetworkLots();
     updateNetworkAction();
     networkStatus("");

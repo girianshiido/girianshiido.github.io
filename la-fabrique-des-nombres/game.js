@@ -4,6 +4,7 @@ const {
   machines, chapters, orders, parse, format, run, assess, fresh, restore, MAX_CHAIN, SANDBOX_LAPS, STORAGE_KEY
 } = window.Fabrique;
 const $ = id => document.getElementById(id);
+const cue = (name, detail) => window.FabriqueSound?.play(name, detail);
 const storage = {
   read() {
     try {
@@ -341,8 +342,10 @@ function finish() {
   $("line-state").textContent = "Terminé";
   const order = currentOrder();
   if (!order) {
+    cue("deliver");
     status("Production terminée. Sortie : " + format(session.result.rows[0].output) + ".", "success");
   } else if (session.result.success) {
+    cue("success");
     const used = draft().chain.length;
     state.records[order.id] = Math.min(used, state.records[order.id] || Infinity);
     storage.write();
@@ -351,6 +354,7 @@ function finish() {
     status(used === order.min ? "Commande validée · Ligne optimale" : "Commande validée", "success");
     refreshOverview();
   } else {
+    cue("miss");
     let reason = "Sortie non conforme.";
     if (!session.result.prefixValid) reason = "Le premier poste doit être le doubleur ×2.";
     else if (session.result.rows.some(row => !row.orbitMatch)) reason = "Comportement du lot non conforme.";
@@ -364,12 +368,16 @@ function finish() {
 function advance() {
   if (!session || session.done) return;
   const frames = session.frames[++session.cursor];
+  const chain = draft().chain;
+  const operation = frames.find(frame => frame.station > 0 && frame.station <= chain.length);
+  if (operation) cue("machine", machines[chain[operation.station - 1]].color);
   session.arrived += frames.filter(frame => frame.departure).length;
   paintFrames(frames);
   renderLots();
   if (session.cursor === session.frames.length - 1) {
     finish();
   } else if (session.auto) {
+    if (frames.some(frame => frame.departure)) cue("deliver");
     timer = setTimeout(advance, state.fast || reducedMotion.matches ? 155 : 445);
   } else {
     $("factory").classList.remove("moving");
@@ -383,6 +391,7 @@ function start(automatic) {
     clearTimeout(timer);
     session.auto = false;
     $("factory").classList.remove("moving");
+    cue("pause");
     status("Production en pause.");
     refreshButtons();
     return;
@@ -399,7 +408,10 @@ function start(automatic) {
   if (!session) return;
   session.auto = automatic;
   session.showTrace = !automatic;
-  if (automatic) status("");
+  if (automatic) {
+    cue("launch");
+    status("");
+  }
   advance();
 }
 
@@ -459,6 +471,7 @@ $("machine-stock").onclick = event => {
   const button = event.target.closest("[data-install]");
   if (button && draft().chain.length < cap()) {
     const id = button.dataset.install;
+    cue("install");
     edit(config => config.chain.push(id), '[data-install="' + id + '"]', true);
   }
 };
@@ -476,6 +489,7 @@ $("config").onclick = event => {
   if (action.adjust) {
     edit(config => { config.laps += Number(action.adjust); }, '[data-adjust="' + action.adjust + '"]');
   } else if (action.edit && selected >= 0) {
+    cue(action.edit === "remove" ? "remove" : "install");
     edit(config => {
       if (action.edit === "remove") {
         config.chain.splice(selected, 1);
@@ -523,6 +537,7 @@ $("undo").onclick = () => {
 $("clear").onclick = () => {
   if (draft().chain.length && !currentOrder()?.locked) {
     selected = -1;
+    cue("remove");
     edit(config => { config.chain = []; });
   }
 };

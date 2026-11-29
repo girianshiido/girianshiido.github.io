@@ -432,3 +432,16 @@ body { background: radial-gradient(ellipse at 55% 0%, #26394a 0, transparent 44r
 .title-meta .run-status { margin: 0; }
 #install-instructions { padding-inline: 14px; line-height: 1.6; }
 button.brand { border: 0; padding: 0; background: transparent; text-align: left; min-height: 44px; }
+
+.header-controls { display: flex; align-items: center; gap: 5px; }
+.audio-button { min-width: 44px; padding-inline: 7px; font-size: 1.12rem; }
+.title-sound { margin-top: 12px; border-color: transparent; background: transparent; }
+.sound-controls { display: grid; gap: 9px; padding: 14px 16px 18px; }
+.sound-controls label { display: flex; justify-content: space-between; font-weight: 650; }
+.sound-controls output { color: var(--amber); font: 700 .86rem var(--mono); }
+.sound-controls input { width: 100%; min-height: 38px; margin: 0 0 7px; accent-color: var(--amber); }
+.sound-controls button { justify-self: start; }
+@media (max-width: 580px) {
+  .header-controls { grid-column: 2; grid-row: 1; }
+  .header-controls .journal { padding-inline: .6rem; }
+}
