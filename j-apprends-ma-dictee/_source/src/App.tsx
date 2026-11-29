@@ -154,6 +154,7 @@ function Game({ pack, choosePack, installation }: {
   const reviewKeySet = useMemo(() => new Set(reviewQueue.map((item) => item.key)), [reviewQueue]);
   const totalWords = words.length;
   const totalExercises = exercises.reduce((sum, items) => sum + items.length, 0);
+  const progressLabel = `${completed.length} défi${completed.length > 1 ? "s réussis" : " réussi"} sur ${totalExercises}`;
   const currentSeriesIndex = exerciseSeriesIndex(currentWord);
   const currentSeriesExerciseIndexes = levelExercises.flatMap((exercise, index) =>
     exerciseSeriesIndex(exercise) === currentSeriesIndex ? [index] : [],
@@ -675,7 +676,7 @@ function Game({ pack, choosePack, installation }: {
           </div>
           <div>
             <p className="eyebrow">L&apos;atelier de lecture</p>
-            <h1>J’apprends ma dictée</h1>
+            <h1>J’apprends les mots de ma dictée</h1>
             <p className="intro">Écoute le mot. Attrape ses morceaux. Assemble-le !</p>
           </div>
           <div className="header-actions">
@@ -707,10 +708,10 @@ function Game({ pack, choosePack, installation }: {
             <p className="section-kicker">Parcours conseillé</p>
             <h2>{pack.title}</h2>
             <p>Découvre les mots en syllabes, puis recompose-les avec les lettres mélangées.</p>
-            <div className="overall-progress" aria-label={`${completed.length} défis réussis sur ${totalExercises}`}>
+            <div className="overall-progress" aria-label={progressLabel}>
               <span style={{ width: `${(completed.length / totalExercises) * 100}%` }} />
             </div>
-            <p className="progress-label">{completed.length} défis réussis sur {totalExercises}</p>
+            <p className="progress-label">{progressLabel}</p>
             {reviewQueue.length > 0 && (
               <p className="review-count">🧠 {reviewQueue.length} {reviewQueue.length > 1 ? "mots fragiles reviendront" : "mot fragile reviendra"} plus tard</p>
             )}
@@ -1209,7 +1210,7 @@ function Game({ pack, choosePack, installation }: {
                   className={`word-slot ${piece ? "filled" : ""}`}
                   key={index}
                   onClick={() => piece && removePiece(slot)}
-                  aria-label={piece ? `${piece.text}, retirer cette carte` : `Emplacement ${index + 1}`}
+                  aria-label={piece ? `${piece.text}, retirer cette carte` : `Emplacement ${slot + 1}`}
                   disabled={!piece || feedback === "success"}
                 >
                   {showSlotSizes && <span className="slot-size-guide" aria-hidden="true">{expectedPiece}</span>}

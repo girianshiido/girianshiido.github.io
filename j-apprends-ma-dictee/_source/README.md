@@ -1,4 +1,4 @@
-# J’apprends ma dictée
+# J’apprends les mots de ma dictée
 
 Cette version de La Fabrique des Mots est publiée à l’adresse https://girianshiido.github.io/j-apprends-ma-dictee/.
 
