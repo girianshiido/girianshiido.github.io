@@ -24,7 +24,7 @@ Le catalogue `dictations.json` est chargé sans cache HTTP. La liste est actuali
 
 ## Voix et mises à jour
 
-Le mode « J’apprends » utilise des enregistrements **Piper SIWIS** à deux débits de synthèse, normal par défaut et lent. Les deux versions comprennent le texte entier avec des pauses de 850 ms, le titre, les phrases, les mots et les lettres. Les exercices restent silencieux. Les clips MP3 sont regroupés en fichiers par dictée ; `assets/voix/index.json` référence leurs positions. Le service worker télécharge le catalogue audio et tous les fichiers associés pour l’usage hors connexion.
+Le mode « J’apprends » utilise des enregistrements **Piper SIWIS** à deux débits de synthèse, lent par défaut et normal. Les deux versions comprennent le texte entier avec des pauses de 850 ms, le titre, les phrases, les mots et les lettres. Les exercices restent silencieux. Les clips MP3 sont regroupés en fichiers par dictée ; `assets/voix/index.json` référence leurs positions. Le service worker télécharge le catalogue audio et tous les fichiers associés pour l’usage hors connexion.
 
 Après modification d’une dictée, installer `piper-tts==1.8.0` et FFmpeg, puis exécuter `python scripts/generate-voices.py /chemin/fr_FR-siwis-medium.onnx`. La [voix française SIWIS](https://huggingface.co/rhasspy/piper-voices/tree/main/fr/fr_FR/siwis/medium) provient du [corpus SIWIS](https://datashare.ed.ac.uk/handle/10283/2353) sous licence CC BY 4.0. Pour la présente publication, SHA-256 du modèle : `b1d946fd68d0347155fa59bce0a018924abbef3c1561181db45ca463d83963ef`.
 

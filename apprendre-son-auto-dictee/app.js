@@ -573,7 +573,7 @@ async function init() {
             hidden = !hidden;
             updateTextVisibility();
         };
-        $('#speed').value = 'normal';
+        $('#speed').value = 'slow';
         $('#speed').onchange = ()=>{
             stop();
             void prepareVoices(current.id);

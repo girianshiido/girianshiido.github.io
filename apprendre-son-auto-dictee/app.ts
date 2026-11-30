@@ -428,7 +428,7 @@ document.querySelectorAll<HTMLButtonElement>('[data-mode]').forEach(button => {
  };
 });
 $('#hide').onclick = () => { hidden = !hidden; updateTextVisibility(); };
-$<HTMLSelectElement>('#speed').value = 'normal';
+$<HTMLSelectElement>('#speed').value = 'slow';
 $('#speed').onchange = () => { stop(); void prepareVoices(current.id); };
 $('#stop').onclick = stop;
 window.addEventListener('pagehide', stop);
