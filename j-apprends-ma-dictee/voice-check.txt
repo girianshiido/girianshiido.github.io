@@ -1,1 +1,1 @@
-189 fichiers WAV. Silence initial maximal : 4.99 ms.
+257 fichiers WAV. Silence initial maximal : 2.00 ms.
