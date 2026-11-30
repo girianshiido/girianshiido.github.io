@@ -9,29 +9,86 @@ let cursor=0, activeWord=-1;
 let achievements:Record<string,string[]>={};try{achievements=JSON.parse(localStorage.getItem('autodictee-stars')||'{}')}catch{}
 function award(){const a=achievements[current.id]||[];if(!a.includes(mode))a.push(mode);achievements[current.id]=a;try{localStorage.setItem('autodictee-stars',JSON.stringify(achievements))}catch{}stars()}
 function stars(){$('#stars').textContent=['learn','order','write'].map(m=>(achievements[current.id]||[]).includes(m)?'★':'☆').join(' ');$('#stars').setAttribute('aria-label',`${(achievements[current.id]||[]).length} étoiles sur 3`)}
-let speechTimer:ReturnType<typeof setTimeout>|undefined;
-let speechSession=0;
-let activeUtterance:SpeechSynthesisUtterance|null=null;
-function stop(){speechSession++;if(speechTimer!==undefined){clearTimeout(speechTimer);speechTimer=undefined}if('speechSynthesis'in window)speechSynthesis.cancel();activeUtterance=null;document.querySelectorAll('.reading').forEach(e=>e.classList.remove('reading'))}
-function speak(text:string|string[],el?:HTMLElement){
-stop();if(mode!=='learn')return;if(!('speechSynthesis'in window)){$('#feedback').textContent='La lecture vocale n’est pas disponible dans ce navigateur.';return}
-const session=speechSession,parts=typeof text==='string'?[text]:text.slice();
-const rate=Number(($('#speed') as HTMLSelectElement).value);
-function next(index:number){
-if(session!==speechSession||index>=parts.length)return;
-const u=new SpeechSynthesisUtterance(parts[index]);activeUtterance=u;u.lang='fr-FR';u.rate=rate;
-const voice=speechSynthesis.getVoices().find(v=>v.lang.startsWith('fr'));if(voice)u.voice=voice;
-u.onstart=()=>{if(session===speechSession)el?.classList.add('reading')};
-u.onend=()=>{if(session!==speechSession)return;activeUtterance=null;el?.classList.remove('reading');if(index+1<parts.length)speechTimer=setTimeout(()=>{speechTimer=undefined;next(index+1)},850)};
-u.onerror=()=>{if(session===speechSession){activeUtterance=null;el?.classList.remove('reading')}};
-speechSynthesis.speak(u)
+type ClipPack = {file:string;clips:Record<string,[number,number]>};
+type VoiceIndex = {letters:ClipPack;dictations:Record<string,ClipPack>};
+const audioCache=new Map<string,Promise<ArrayBuffer>>();
+let currentAudio:HTMLAudioElement|null=null, audioURL:string|null=null;
+let voiceSession=0;
+function stop(){
+ if(currentAudio){currentAudio.pause();currentAudio.removeAttribute('src');currentAudio=null}
+ if(audioURL){URL.revokeObjectURL(audioURL);audioURL=null}
+ document.querySelectorAll('.reading').forEach(e=>e.classList.remove('reading'));
 }
-next(0)
+function playClip(data:ArrayBuffer,clip:[number,number],el?:HTMLElement){
+ stop();if(mode!=='learn')return;
+ $('#voice-status').textContent='';
+ audioURL=URL.createObjectURL(new Blob([data.slice(...clip)],{type:'audio/mpeg'}));
+ const player=new Audio(audioURL);currentAudio=player;
+ player.playbackRate=Number($<HTMLSelectElement>('#speed').value);
+ player.onplaying=()=>{if(currentAudio===player)el?.classList.add('reading')};
+ player.onended=()=>{if(currentAudio===player)stop()};
+ const onError=()=>{if(currentAudio===player){stop();$('#voice-status').textContent='La lecture a échoué. Réessaie.'}};
+ player.onerror=onError;
+ void player.play().catch(onError);
+}
+function packBytes(pack:ClipPack){
+ let data=audioCache.get(pack.file);
+ if(!data){
+  data=fetch(pack.file).then(r=>{if(!r.ok)throw Error('Audio indisponible');return r.arrayBuffer()})
+    .catch(error=>{audioCache.delete(pack.file);throw error});
+  audioCache.set(pack.file,data);
+ }
+ return data;
+}
+async function prepareVoices(id:string){
+ const session=++voiceSession;
+ const full=$<HTMLButtonElement>('#listen');
+ const parts=Array.from(document.querySelectorAll<HTMLButtonElement>('[data-sentence]'));
+ full.disabled=true;full.onclick=null;
+ $('#voice-status').textContent='Chargement de la voix…';
+ try{
+  const readIndex=async (fresh=false)=>{
+   const r=await fetch('assets/voix/index.json'+(fresh?'?actualiser=1':''),{cache:fresh?'no-store':'default'});
+   if(!r.ok)throw Error();
+   return await r.json() as VoiceIndex;
+  };
+  let index=await readIndex();
+  if(!index.dictations[id])index=await readIndex(true);
+  const pack=index.dictations[id];
+  const [speech,letters]=await Promise.all([packBytes(pack),packBytes(index.letters)]);
+  if(session!==voiceSession)return;
+  full.onclick=()=>playClip(speech,pack.clips.full);full.disabled=false;
+  for(const button of parts){
+   button.onclick=()=>playClip(speech,pack.clips['part-'+button.dataset.sentence],button.parentElement!);
+   button.disabled=false;
+  }
+  const picker=$<HTMLSelectElement>('#voice-word');
+  const wordButton=$<HTMLButtonElement>('#listen-word');
+  const letterButtons=$('#voice-letters');
+  for(const key of Object.keys(pack.clips).filter(key=>key.startsWith('word-'))){
+   picker.add(new Option(key.slice(5),key.slice(5)));
+  }
+  picker.disabled=false;
+  picker.onchange=()=>{
+   stop();wordButton.disabled=!picker.value;letterButtons.textContent='';
+   for(const letter of picker.value){
+    const clip=index.letters.clips[letter];if(!clip)continue;
+    const b=document.createElement('button');b.type='button';b.textContent=letter;
+    b.setAttribute('aria-label','Écouter '+(letter==='’'?'l’apostrophe':letter==='-'?'le trait d’union':letter));
+    b.onclick=()=>playClip(letters,clip);letterButtons.append(b);
+   }
+  };
+  wordButton.onclick=()=>{if(picker.value)playClip(speech,pack.clips['word-'+picker.value])};
+  $('#voice-status').textContent='';
+ }catch{
+  if(session!==voiceSession)return;
+  $('#voice-status').textContent='Voix indisponible. Rouvre le jeu avec Internet pour la télécharger.';
+ }
 }
 function shuffle(a:number[]){for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a}
 function resetOrder(){words=current.sentences.join(' ').split(' ');selected=[];cursor=0;activeWord=-1;bank=shuffle(words.map((_,i)=>i))}
-function render(){stop();$('.audio').hidden=mode!=='learn';$('#feedback').textContent='';$('#title').textContent=current.title;$('#step').textContent=mode==='learn'?'JE LIS, J’ÉCOUTE, JE MÉMORISE':mode==='order'?'LE PUZZLE DES MOTS':'À MOI DE JOUER';document.querySelectorAll<HTMLButtonElement>('[data-mode]').forEach(b=>{b.classList.toggle('active',b.dataset.mode===mode);b.setAttribute('aria-pressed',String(b.dataset.mode===mode))});stars();const g=$('#game');
-if(mode==='learn'){g.innerHTML=`<p class="hint">Lis chaque phrase. Écoute-la, puis essaie de la dire sans regarder.</p><div id="sentences">${current.sentences.map((s,i)=>`<section class="sentence"><span class="text ${hidden?'hidden':''}">${escapeHTML(s)}</span><button data-sentence="${i}">🔊 Écouter cette phrase</button></section>`).join('')}</div><div class="actions"><button id="hide">${hidden?'👀 Montrer':'🙈 Cacher'} le texte</button><button id="learned" class="primary">Je connais ma dictée ★</button></div>`;g.querySelectorAll<HTMLButtonElement>('[data-sentence]').forEach(b=>b.onclick=()=>speak(current.sentences[Number(b.dataset.sentence)],b.parentElement!));$('#hide').onclick=()=>{hidden=!hidden;render()};$('#learned').onclick=()=>{award();$('#feedback').innerHTML='<span class="success">★ Première étape réussie !</span><br>Essaie maintenant le puzzle des mots.'}}
+function render(){stop();voiceSession++;$('#voice-status').textContent='';$('.dictation-art').hidden=current.id!=='autodictee-4';$('.audio').hidden=mode!=='learn';$('#feedback').textContent='';$('#title').textContent=current.title;$('#step').textContent=mode==='learn'?'JE LIS, J’ÉCOUTE, JE MÉMORISE':mode==='order'?'LE PUZZLE DES MOTS':'À MOI DE JOUER';document.querySelectorAll<HTMLButtonElement>('[data-mode]').forEach(b=>{b.classList.toggle('active',b.dataset.mode===mode);b.setAttribute('aria-pressed',String(b.dataset.mode===mode))});stars();const g=$('#game');
+if(mode==='learn'){g.innerHTML=`<p class="hint">Lis chaque phrase. Écoute-la, puis essaie de la dire sans regarder.</p><div id="sentences">${current.sentences.map((s,i)=>`<section class="sentence"><span class="text ${hidden?'hidden':''}">${escapeHTML(s)}</span><button data-sentence="${i}" disabled>🔊 ${current.includeTitle&&i===0?"Écouter le titre":"Écouter cette phrase"}</button></section>`).join('')}</div><details class="voice-workshop" ${hidden?'hidden':''}><summary>Écouter les mots et les lettres</summary><div class="voice-choice"><select id="voice-word" aria-label="Choisir un mot" disabled><option value="">Choisir un mot…</option></select><button id="listen-word" disabled>▶ Écouter le mot</button></div><div id="voice-letters" aria-label="Lettres à écouter"></div></details><div class="actions"><button id="hide">${hidden?'👀 Montrer':'🙈 Cacher'} le texte</button><button id="learned" class="primary">Je connais ma dictée ★</button></div>`;void prepareVoices(current.id);$('#hide').onclick=()=>{hidden=!hidden;render()};$('#learned').onclick=()=>{award();$('#feedback').innerHTML='<span class="success">★ Première étape réussie !</span><br>Essaie maintenant le puzzle des mots.'}}
 if(mode==='order'){g.innerHTML=`<p class="hint">Touche les mots de la réserve : ils s’ajoutent dans ton texte. Pour corriger, touche un mot de ta réponse.</p><div class="progress-row"><span id="count"></span><span>Ton texte prend forme ✨</span></div><progress id="progress" max="1" value="0"></progress><div class="puzzle-layout"><section class="composition"><h3>Ma dictée</h3><div id="answer" aria-label="Ma réponse"></div><div id="editbar" class="editbar"></div></section><section class="reserve"><h3>Les mots à placer <span id="remaining"></span></h3><div class="bank" id="bank"></div></section></div><div class="actions"><button id="check" class="primary">✓ Vérifier mon texte</button><button id="undo">↶ Dernier mot</button><button id="reset">↻ Recommencer</button></div>`;drawWords();$('#check').onclick=checkOrder;$('#undo').onclick=()=>{const id=selected.pop();if(id!==undefined)bank.push(id);cursor=selected.length;activeWord=-1;drawWords()};$('#reset').onclick=()=>{resetOrder();drawWords()}}
 if(mode==='write'){g.innerHTML=`<p class="hint">Commence par le titre, puis écris une phrase à la fois. Tout sera vérifié ensemble.</p><div class="writing-pages">${current.sentences.map((s,i)=>`<section class="writing-card"><div class="writing-heading"><label for="draft-${i}"><span class="number">${current.includeTitle&&i===0?"T":current.includeTitle?i:i+1}</span> ${current.includeTitle&&i===0?"Le titre":"Phrase "+(current.includeTitle?i:i+1)}</label></div><textarea id="draft-${i}" data-part="${i}" rows="${current.includeTitle&&i===0?1:3}" placeholder="${current.includeTitle&&i===0?"Le titre…":"Écris la phrase ici…"}" spellcheck="false" autocorrect="off" autocapitalize="off" autocomplete="off"></textarea>${i<current.sentences.length-1?`<button class="next-sentence" data-next="${i+1}">Phrase suivante ↓</button>`:''}</section>`).join('')}</div><div class="actions"><button id="correct" class="primary">✓ Vérifier ma dictée</button><button id="clear">Recommencer</button></div>`;
 const parts=draft.split('\n');g.querySelectorAll<HTMLTextAreaElement>('[data-part]').forEach((t,i)=>{t.value=parts[i]||'';t.oninput=()=>{draft=Array.from(g.querySelectorAll<HTMLTextAreaElement>('[data-part]')).map(t=>t.value.replace(/\n/g,' ')).join('\n');$('#feedback').textContent=''}});g.querySelectorAll<HTMLButtonElement>('[data-next]').forEach(b=>b.onclick=()=>$('#draft-'+b.dataset.next).focus());$('#correct').onclick=checkWriting;$('#clear').onclick=()=>{if(draft.trim()&&!confirm('Effacer ta dictée pour recommencer ?'))return;draft='';render()}}}
@@ -75,7 +132,7 @@ await refreshDictations();
 
 $('#dictation').onchange=()=>{current=dictations.find(d=>d.id===($('#dictation') as HTMLSelectElement).value)!;draft='';hidden=false;resetOrder();render()};
 document.querySelectorAll<HTMLButtonElement>('[data-mode]').forEach(b=>b.onclick=()=>{mode=b.dataset.mode as Mode;render()});
-$('#listen').onclick=()=>speak(current.sentences);$('#stop').onclick=stop;window.addEventListener('pagehide',stop);
+$('#stop').onclick=stop;window.addEventListener('pagehide',stop);
 document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'&&Date.now()-lastCatalogCheck>60000)void refreshDictations()});
 window.addEventListener('online',()=>{void refreshDictations()});
 resetOrder();render()

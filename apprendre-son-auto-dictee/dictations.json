@@ -9,5 +9,17 @@
       "Ensuite, il le dépose dans l’urne."
     ],
     "includeTitle": true
+  },
+  {
+    "id": "autodictee-7",
+    "title": "Le Petit Prince",
+    "label": "Autodictée 7 — Le Petit Prince",
+    "sentences": [
+      "Le Petit Prince habite une toute petite planète.",
+      "Un jour, il part en voyage pour explorer l’univers.",
+      "Il rencontre des personnages étranges qui lui apprennent des leçons de vie.",
+      "La plus célèbre est : « on ne voit bien qu’avec le cœur »."
+    ],
+    "includeTitle": true
   }
 ]

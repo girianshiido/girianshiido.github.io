@@ -31,59 +31,121 @@ function stars() {
     ].map((m)=>(achievements[current.id] || []).includes(m) ? '★' : '☆').join(' ');
     $('#stars').setAttribute('aria-label', `${(achievements[current.id] || []).length} étoiles sur 3`);
 }
-let speechTimer;
-let speechSession = 0;
-let activeUtterance = null;
+const audioCache = new Map();
+let currentAudio = null, audioURL = null;
+let voiceSession = 0;
 function stop() {
-    speechSession++;
-    if (speechTimer !== undefined) {
-        clearTimeout(speechTimer);
-        speechTimer = undefined;
+    if (currentAudio) {
+        currentAudio.pause();
+        currentAudio.removeAttribute('src');
+        currentAudio = null;
     }
-    if ('speechSynthesis' in window) speechSynthesis.cancel();
-    activeUtterance = null;
+    if (audioURL) {
+        URL.revokeObjectURL(audioURL);
+        audioURL = null;
+    }
     document.querySelectorAll('.reading').forEach((e)=>e.classList.remove('reading'));
 }
-function speak(text, el) {
+function playClip(data, clip, el) {
     stop();
     if (mode !== 'learn') return;
-    if (!('speechSynthesis' in window)) {
-        $('#feedback').textContent = 'La lecture vocale n’est pas disponible dans ce navigateur.';
-        return;
+    $('#voice-status').textContent = '';
+    audioURL = URL.createObjectURL(new Blob([
+        data.slice(...clip)
+    ], {
+        type: 'audio/mpeg'
+    }));
+    const player = new Audio(audioURL);
+    currentAudio = player;
+    player.playbackRate = Number($('#speed').value);
+    player.onplaying = ()=>{
+        if (currentAudio === player) el?.classList.add('reading');
+    };
+    player.onended = ()=>{
+        if (currentAudio === player) stop();
+    };
+    const onError = ()=>{
+        if (currentAudio === player) {
+            stop();
+            $('#voice-status').textContent = 'La lecture a échoué. Réessaie.';
+        }
+    };
+    player.onerror = onError;
+    void player.play().catch(onError);
+}
+function packBytes(pack) {
+    let data = audioCache.get(pack.file);
+    if (!data) {
+        data = fetch(pack.file).then((r)=>{
+            if (!r.ok) throw Error('Audio indisponible');
+            return r.arrayBuffer();
+        }).catch((error)=>{
+            audioCache.delete(pack.file);
+            throw error;
+        });
+        audioCache.set(pack.file, data);
     }
-    const session = speechSession, parts = typeof text === 'string' ? [
-        text
-    ] : text.slice();
-    const rate = Number($('#speed').value);
-    function next(index) {
-        if (session !== speechSession || index >= parts.length) return;
-        const u = new SpeechSynthesisUtterance(parts[index]);
-        activeUtterance = u;
-        u.lang = 'fr-FR';
-        u.rate = rate;
-        const voice = speechSynthesis.getVoices().find((v)=>v.lang.startsWith('fr'));
-        if (voice) u.voice = voice;
-        u.onstart = ()=>{
-            if (session === speechSession) el?.classList.add('reading');
+    return data;
+}
+async function prepareVoices(id) {
+    const session = ++voiceSession;
+    const full = $('#listen');
+    const parts = Array.from(document.querySelectorAll('[data-sentence]'));
+    full.disabled = true;
+    full.onclick = null;
+    $('#voice-status').textContent = 'Chargement de la voix…';
+    try {
+        const readIndex = async (fresh = false)=>{
+            const r = await fetch('assets/voix/index.json' + (fresh ? '?actualiser=1' : ''), {
+                cache: fresh ? 'no-store' : 'default'
+            });
+            if (!r.ok) throw Error();
+            return await r.json();
         };
-        u.onend = ()=>{
-            if (session !== speechSession) return;
-            activeUtterance = null;
-            el?.classList.remove('reading');
-            if (index + 1 < parts.length) speechTimer = setTimeout(()=>{
-                speechTimer = undefined;
-                next(index + 1);
-            }, 850);
-        };
-        u.onerror = ()=>{
-            if (session === speechSession) {
-                activeUtterance = null;
-                el?.classList.remove('reading');
+        let index = await readIndex();
+        if (!index.dictations[id]) index = await readIndex(true);
+        const pack = index.dictations[id];
+        const [speech, letters] = await Promise.all([
+            packBytes(pack),
+            packBytes(index.letters)
+        ]);
+        if (session !== voiceSession) return;
+        full.onclick = ()=>playClip(speech, pack.clips.full);
+        full.disabled = false;
+        for (const button of parts){
+            button.onclick = ()=>playClip(speech, pack.clips['part-' + button.dataset.sentence], button.parentElement);
+            button.disabled = false;
+        }
+        const picker = $('#voice-word');
+        const wordButton = $('#listen-word');
+        const letterButtons = $('#voice-letters');
+        for (const key of Object.keys(pack.clips).filter((key)=>key.startsWith('word-'))){
+            picker.add(new Option(key.slice(5), key.slice(5)));
+        }
+        picker.disabled = false;
+        picker.onchange = ()=>{
+            stop();
+            wordButton.disabled = !picker.value;
+            letterButtons.textContent = '';
+            for (const letter of picker.value){
+                const clip = index.letters.clips[letter];
+                if (!clip) continue;
+                const b = document.createElement('button');
+                b.type = 'button';
+                b.textContent = letter;
+                b.setAttribute('aria-label', 'Écouter ' + (letter === '’' ? 'l’apostrophe' : letter === '-' ? 'le trait d’union' : letter));
+                b.onclick = ()=>playClip(letters, clip);
+                letterButtons.append(b);
             }
         };
-        speechSynthesis.speak(u);
+        wordButton.onclick = ()=>{
+            if (picker.value) playClip(speech, pack.clips['word-' + picker.value]);
+        };
+        $('#voice-status').textContent = '';
+    } catch  {
+        if (session !== voiceSession) return;
+        $('#voice-status').textContent = 'Voix indisponible. Rouvre le jeu avec Internet pour la télécharger.';
     }
-    next(0);
 }
 function shuffle(a) {
     for(let i = a.length - 1; i > 0; i--){
@@ -104,6 +166,9 @@ function resetOrder() {
 }
 function render() {
     stop();
+    voiceSession++;
+    $('#voice-status').textContent = '';
+    $('.dictation-art').hidden = current.id !== 'autodictee-4';
     $('.audio').hidden = mode !== 'learn';
     $('#feedback').textContent = '';
     $('#title').textContent = current.title;
@@ -115,8 +180,8 @@ function render() {
     stars();
     const g = $('#game');
     if (mode === 'learn') {
-        g.innerHTML = `<p class="hint">Lis chaque phrase. Écoute-la, puis essaie de la dire sans regarder.</p><div id="sentences">${current.sentences.map((s, i)=>`<section class="sentence"><span class="text ${hidden ? 'hidden' : ''}">${escapeHTML(s)}</span><button data-sentence="${i}">🔊 Écouter cette phrase</button></section>`).join('')}</div><div class="actions"><button id="hide">${hidden ? '👀 Montrer' : '🙈 Cacher'} le texte</button><button id="learned" class="primary">Je connais ma dictée ★</button></div>`;
-        g.querySelectorAll('[data-sentence]').forEach((b)=>b.onclick = ()=>speak(current.sentences[Number(b.dataset.sentence)], b.parentElement));
+        g.innerHTML = `<p class="hint">Lis chaque phrase. Écoute-la, puis essaie de la dire sans regarder.</p><div id="sentences">${current.sentences.map((s, i)=>`<section class="sentence"><span class="text ${hidden ? 'hidden' : ''}">${escapeHTML(s)}</span><button data-sentence="${i}" disabled>🔊 ${current.includeTitle && i === 0 ? "Écouter le titre" : "Écouter cette phrase"}</button></section>`).join('')}</div><details class="voice-workshop" ${hidden ? 'hidden' : ''}><summary>Écouter les mots et les lettres</summary><div class="voice-choice"><select id="voice-word" aria-label="Choisir un mot" disabled><option value="">Choisir un mot…</option></select><button id="listen-word" disabled>▶ Écouter le mot</button></div><div id="voice-letters" aria-label="Lettres à écouter"></div></details><div class="actions"><button id="hide">${hidden ? '👀 Montrer' : '🙈 Cacher'} le texte</button><button id="learned" class="primary">Je connais ma dictée ★</button></div>`;
+        void prepareVoices(current.id);
         $('#hide').onclick = ()=>{
             hidden = !hidden;
             render();
@@ -321,7 +386,6 @@ async function init() {
                 mode = b.dataset.mode;
                 render();
             });
-        $('#listen').onclick = ()=>speak(current.sentences);
         $('#stop').onclick = stop;
         window.addEventListener('pagehide', stop);
         document.addEventListener('visibilitychange', ()=>{

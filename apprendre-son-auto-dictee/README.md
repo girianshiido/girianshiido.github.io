@@ -15,8 +15,17 @@ La voix dépend des voix françaises disponibles sur l’appareil. Les apostroph
 Les illustrations originales ont été générées par IA : scène de vote en classe et vignette carnet/crayon à la gouache, palette lavande, abricot et sauge. Versions WebP optimisées dans `assets/` (environ 32 Ko au total). La lecture vocale est limitée au mode apprentissage, avec 850 ms de pause entre le titre et les phrases ; les deux modes d’exercice ne comportent aucun bouton d’écoute.
 
 ## Application installable (PWA)
-Installer depuis Safari sur iOS (Partager → Sur l’écran d’accueil) ou Chrome sur Android (Installer l’application). Le manifeste et les icônes ouvrent le jeu en fenêtre autonome. Le service worker, limité à ce dossier, conserve tous les fichiers pour un usage hors connexion après une première ouverture connectée. Les voix de synthèse hors connexion dépendent de l’appareil.
+Installer depuis Safari sur iOS (Partager → Sur l’écran d’accueil) ou Chrome sur Android (Installer l’application). Le manifeste et les icônes ouvrent le jeu en fenêtre autonome. Le service worker, limité à ce dossier, conserve tous les fichiers pour un usage hors connexion après une première ouverture connectée. Les lectures Piper sont enregistrées et mises en cache avec le jeu.
 
-À chaque publication modifiant des fichiers du jeu, incrémenter `CACHE` dans `sw.js` et ajouter au précache tout nouvel asset indispensable. Le chargement essaie d’abord le réseau, puis les fichiers conservés. `node build.mjs` compile aussi `pwa.ts`.
+À chaque publication modifiant des fichiers du jeu, incrémenter `CACHE` dans `sw.js` et ajouter au précache tout nouvel asset indispensable. Les fichiers du jeu sont chargés depuis la version installée. Le catalogue essaie d’abord le réseau, puis le cache hors connexion. `node build.mjs` compile aussi `pwa.ts`.
 
 Le catalogue `dictations.json` est chargé sans cache HTTP. La liste est actualisée à l’ouverture, au retour au premier plan après une minute et au rétablissement de la connexion. Une actualisation conserve le texte saisi et le puzzle en cours ; les nouvelles entrées apparaissent dans le sélecteur. En cas de panne réseau, le service worker rend le catalogue téléchargé.
+
+
+## Voix et mises à jour
+
+Le mode « J’apprends » utilise uniquement des enregistrements **Piper SIWIS** : texte entier avec des pauses de 850 ms, titre, phrases, mots et lettres. Les exercices restent silencieux. Les clips MP3 sont regroupés en fichiers par dictée ; `assets/voix/index.json` référence leurs positions. Le service worker télécharge le catalogue audio et tous les fichiers associés pour l’usage hors connexion.
+
+Après modification d’une dictée, installer `piper-tts==1.8.0` et FFmpeg, puis exécuter `python scripts/generate-voices.py /chemin/fr_FR-siwis-medium.onnx`. La [voix française SIWIS](https://huggingface.co/rhasspy/piper-voices/tree/main/fr/fr_FR/siwis/medium) provient du [corpus SIWIS](https://datashare.ed.ac.uk/handle/10283/2353) sous licence CC BY 4.0. Pour la présente publication, SHA-256 du modèle : `b1d946fd68d0347155fa59bce0a018924abbef3c1561181db45ca463d83963ef`.
+
+Une nouvelle version est téléchargée en arrière-plan et attend que le joueur touche « Mise à jour disponible ». Le catalogue des dictées continue de se rafraîchir automatiquement. L’installation sur l’écran d’accueil reste disponible dans le menu du navigateur.
