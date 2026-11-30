@@ -9,25 +9,56 @@ let cursor=0, activeWord=-1;
 let achievements:Record<string,string[]>={};try{achievements=JSON.parse(localStorage.getItem('autodictee-stars')||'{}')}catch{}
 function award(){const a=achievements[current.id]||[];if(!a.includes(mode))a.push(mode);achievements[current.id]=a;try{localStorage.setItem('autodictee-stars',JSON.stringify(achievements))}catch{}stars()}
 function stars(){$('#stars').textContent=['learn','order','write'].map(m=>(achievements[current.id]||[]).includes(m)?'★':'☆').join(' ');$('#stars').setAttribute('aria-label',`${(achievements[current.id]||[]).length} étoiles sur 3`)}
-type ClipPack = {file:string;clips:Record<string,[number,number]>};
+type SentenceCue = [start:number,end:number];
+type ClipPack = {file:string;clips:Record<string,[number,number]>;cueTimes?:SentenceCue[]};
 type VoiceTracks = {letters:ClipPack;dictations:Record<string,ClipPack>};
 type VoiceIndex = VoiceTracks & {slow?:VoiceTracks};
 const audioCache=new Map<string,Promise<ArrayBuffer>>();
 let currentAudio:HTMLAudioElement|null=null, audioURL:string|null=null;
 let voiceSession=0;
+let readingFrame=0;
 function stop(){
+ cancelAnimationFrame(readingFrame);
  if(currentAudio){currentAudio.pause();currentAudio.removeAttribute('src');currentAudio=null}
  if(audioURL){URL.revokeObjectURL(audioURL);audioURL=null}
  $<HTMLButtonElement>('#stop').disabled = true;
  document.querySelectorAll('.reading').forEach(e=>e.classList.remove('reading'));
 }
-function playClip(data:ArrayBuffer,clip:[number,number],el?:HTMLElement){
+function followReading(player:HTMLAudioElement, cues:SentenceCue[]){
+ const sentences = Array.from(document.querySelectorAll<HTMLElement>('.sentence'));
+ let active = -1;
+ const sync = () => {
+  if (currentAudio !== player) return;
+  const time = player.currentTime;
+  const next = cues.findIndex(([start,end]) => time >= start && time < end);
+  if (next !== active) {
+   sentences[active]?.classList.remove('reading');
+   active = next;
+   const sentence = sentences[active];
+   sentence?.classList.add('reading');
+   sentence?.scrollIntoView({block:'nearest'});
+  }
+  readingFrame = requestAnimationFrame(sync);
+ };
+ return sync;
+}
+
+function playClip(data:ArrayBuffer,clip:[number,number],highlight?:HTMLElement|SentenceCue[]){
  stop();if(mode!=='learn')return;
  $('#voice-status').textContent='';
  audioURL=URL.createObjectURL(new Blob([data.slice(...clip)],{type:'audio/mpeg'}));
  const player=new Audio(audioURL);currentAudio=player;
  $<HTMLButtonElement>('#stop').disabled = false;
- player.onplaying=()=>{if(currentAudio===player)el?.classList.add('reading')};
+ if (Array.isArray(highlight)) {
+  const sync = followReading(player,highlight);
+  player.onplaying = () => {
+   if (currentAudio !== player) return;
+   cancelAnimationFrame(readingFrame);
+   sync();
+  };
+ } else {
+  player.onplaying = () => { if (currentAudio === player) highlight?.classList.add('reading'); };
+ }
  player.onended=()=>{if(currentAudio===player)stop()};
  const onError=()=>{if(currentAudio===player){stop();$('#voice-status').textContent='La lecture a échoué. Réessaie.'}};
  player.onerror=onError;
@@ -72,7 +103,7 @@ async function prepareVoices(id:string){
   const [speech, letters] = await Promise.all([packBytes(pack), packBytes(letterPack)]);
   if (session !== voiceSession) return;
 
-  full.onclick = () => playClip(speech, pack.clips.full);
+  full.onclick = () => playClip(speech, pack.clips.full, pack.cueTimes);
   full.disabled = false;
   for (const button of parts) {
    button.onclick = () => playClip(speech, pack.clips['part-' + button.dataset.sentence], button.parentElement!);

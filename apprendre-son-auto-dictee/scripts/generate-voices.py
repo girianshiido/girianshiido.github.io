@@ -10,18 +10,19 @@ import numpy as np
 from piper import PiperVoice, SynthesisConfig
 
 ROOT = Path(__file__).resolve().parents[1]
+# Stressed words or homophones give Piper enough context to articulate short names.
 LETTERS = dict(zip("abcdefghijklmnopqrstuvwxyz", (
-    "[[a]]", "[[be]]", "[[se]]", "[[de]]", "[[ə]]", "[[ɛf]]", "[[ʒe]]",
-    "[[aʃ]]", "[[i]]", "[[ʒi]]", "[[ka]]", "[[ɛl]]", "[[ɛm]]", "[[ɛn]]",
-    "[[o]]", "[[pe]]", "[[ky]]", "[[ɛʁ]]", "[[ɛs]]", "[[te]]", "[[y]]",
+    "Ah.", "Bé.", "[[se]]", "[[de]]", "[[ə]]", "[[ɛf]]", "[[ʒe]]",
+    "Hache.", "I.", "J’ai.", "[[ka]]", "Elle.", "[[ɛm]]", "Haine.",
+    "Eau.", "Pé.", "Cul.", "Air.", "[[ɛs]]", "[[te]]", "Hue.",
     "[[ve]]", "double vé", "[[iks]]", "i grec", "[[zɛd]]",
 )))
 LETTERS.update({
     "à": "a accent grave", "â": "a accent circonflexe", "ç": "c cédille",
-    "é": "e accent aigu", "è": "e accent grave", "ê": "e accent circonflexe",
+    "é": "E accent tégu.", "è": "e accent grave", "ê": "e accent circonflexe",
     "ë": "e tréma", "î": "i accent circonflexe", "ï": "i tréma",
     "ô": "o accent circonflexe", "ù": "u accent grave", "û": "u accent circonflexe",
-    "ü": "u tréma", "ÿ": "i grec tréma", "œ": "o e liés", "æ": "a e liés",
+    "ü": "u tréma", "ÿ": "i grec tréma", "œ": "E dans l’o.", "æ": "a e liés",
     "’": "apostrophe", "-": "trait d’union",
 })
 WORDS = re.compile(r"[^\W\d_]+(?:[’'-][^\W\d_]+)*")
@@ -29,11 +30,17 @@ WORDS = re.compile(r"[^\W\d_]+(?:[’'-][^\W\d_]+)*")
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("model", type=Path)
-    parser.add_argument("--dictation", help="Regenerate only this dictation, using the existing voice index.")
+    scope = parser.add_mutually_exclusive_group()
+    scope.add_argument("--dictation", help="Regenerate only this dictation, using the existing voice index.")
+    scope.add_argument("--letters", nargs="+", metavar="LETTER",
+                       help="Regenerate these letter clips and keep the other recordings.")
     parser.add_argument("--speed", choices=("all", "normal", "slow"), default="all",
                         help="Choose which recording speeds to regenerate.")
     args = parser.parse_args()
-    entries = json.loads((ROOT / "dictations.json").read_text())
+    requested_letters = set(args.letters or [])
+    if requested_letters - LETTERS.keys():
+        parser.error(f"Unknown letters: {requested_letters - LETTERS.keys()}")
+    entries = [] if args.letters else json.loads((ROOT / "dictations.json").read_text())
     if args.dictation:
         entries = [entry for entry in entries if entry["id"] == args.dictation]
         if not entries:
@@ -63,8 +70,7 @@ def main():
 
     def write_pack(name, clips):
         payload, index = bytearray(), {}
-        for key, samples in clips:
-            clip = mp3(samples)
+        for key, clip in clips:
             index[key] = [len(payload), len(payload) + len(clip)]
             payload.extend(clip)
         version = hashlib.sha256(payload).hexdigest()[:16]
@@ -73,7 +79,8 @@ def main():
         return dict(file=path.relative_to(ROOT).as_posix(), clips=index)
 
     index_file = folder / "index.json"
-    library = json.loads(index_file.read_text()) if args.dictation or args.speed != "all" else {}
+    partial = args.dictation or args.letters or args.speed != "all"
+    library = json.loads(index_file.read_text()) if partial else {}
     speeds = {"normal": 1.06, "slow": 1.33}
     for speed, length_scale in speeds.items():
         if args.speed not in ("all", speed):
@@ -81,9 +88,19 @@ def main():
         config = SynthesisConfig(length_scale=length_scale)
         tracks = library if speed == "normal" else library.setdefault("slow", {})
         suffix = "" if speed == "normal" else "-lent"
+        if args.letters:
+            previous = tracks["letters"]
+            stored = (ROOT / previous["file"]).read_bytes()
+            clips = (
+                (key, mp3(pcm(text, config)) if key in requested_letters or key not in previous["clips"]
+                 else stored[slice(*previous["clips"][key])])
+                for key, text in LETTERS.items()
+            )
+            tracks["letters"] = write_pack("lettres" + suffix, clips)
+            continue
         if not args.dictation or "letters" not in tracks:
             tracks["letters"] = write_pack("lettres" + suffix, (
-                (key, pcm(text, config)) for key, text in LETTERS.items()
+                (key, mp3(pcm(text, config))) for key, text in LETTERS.items()
             ))
         dictations = tracks.setdefault("dictations", {})
         for entry in entries:
@@ -100,7 +117,15 @@ def main():
                 raise ValueError(f"Unrecorded letters: {missing}")
             clips = [("full", full), *((f"part-{i}", clip) for i, clip in enumerate(readings))]
             clips.extend((f"word-{word}", pcm(word + ".", config)) for word in words)
-            dictations[entry["id"]] = write_pack(entry["id"] + suffix, clips)
+            pack = write_pack(entry["id"] + suffix, ((key, mp3(samples)) for key, samples in clips))
+            offset = 0
+            cue_times = []
+            for clip in readings:
+                end = offset + len(clip)
+                cue_times.append([round(offset / rate, 3), round(end / rate, 3)])
+                offset = end + len(gap)
+            pack["cueTimes"] = cue_times
+            dictations[entry["id"]] = pack
     index_file.write_text(json.dumps(library, indent=2, ensure_ascii=False) + "\n")
 
 

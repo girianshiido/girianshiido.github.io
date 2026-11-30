@@ -187,7 +187,7 @@ article[data-mode="write"] { --panel: #faead9; --panel-ink: #724420; --panel-lin
 .sentence button { flex-shrink: 0; font-size: .9rem; color: var(--plum-dark); }
 .sentence.reading { background: #fff0cf; border-color: #c4873b; }
 .sentence.masked .sentence-text { visibility: hidden; }
-.sentence.masked { background: repeating-linear-gradient(135deg, #f9f5fb, #f9f5fb 12px, #f2edf6 12px, #f2edf6 24px); }
+.sentence.masked:not(.reading) { background: repeating-linear-gradient(135deg, #f9f5fb, #f9f5fb 12px, #f2edf6 12px, #f2edf6 24px); }
 .voice-workshop { border: 1px solid var(--line); border-radius: 13px; background: #fbf7fd; margin-top: 15px; padding: 2px 13px; }
 .voice-workshop summary { cursor: pointer; min-height: 44px; padding-block: 11px; color: var(--plum-dark); font-weight: 750; }
 .voice-workshop[open] { padding-bottom: 13px; }

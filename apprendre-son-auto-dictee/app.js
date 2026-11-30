@@ -34,7 +34,9 @@ function stars() {
 const audioCache = new Map();
 let currentAudio = null, audioURL = null;
 let voiceSession = 0;
+let readingFrame = 0;
 function stop() {
+    cancelAnimationFrame(readingFrame);
     if (currentAudio) {
         currentAudio.pause();
         currentAudio.removeAttribute('src');
@@ -47,7 +49,27 @@ function stop() {
     $('#stop').disabled = true;
     document.querySelectorAll('.reading').forEach((e)=>e.classList.remove('reading'));
 }
-function playClip(data, clip, el) {
+function followReading(player, cues) {
+    const sentences = Array.from(document.querySelectorAll('.sentence'));
+    let active = -1;
+    const sync = ()=>{
+        if (currentAudio !== player) return;
+        const time = player.currentTime;
+        const next = cues.findIndex(([start, end])=>time >= start && time < end);
+        if (next !== active) {
+            sentences[active]?.classList.remove('reading');
+            active = next;
+            const sentence = sentences[active];
+            sentence?.classList.add('reading');
+            sentence?.scrollIntoView({
+                block: 'nearest'
+            });
+        }
+        readingFrame = requestAnimationFrame(sync);
+    };
+    return sync;
+}
+function playClip(data, clip, highlight) {
     stop();
     if (mode !== 'learn') return;
     $('#voice-status').textContent = '';
@@ -59,9 +81,18 @@ function playClip(data, clip, el) {
     const player = new Audio(audioURL);
     currentAudio = player;
     $('#stop').disabled = false;
-    player.onplaying = ()=>{
-        if (currentAudio === player) el?.classList.add('reading');
-    };
+    if (Array.isArray(highlight)) {
+        const sync = followReading(player, highlight);
+        player.onplaying = ()=>{
+            if (currentAudio !== player) return;
+            cancelAnimationFrame(readingFrame);
+            sync();
+        };
+    } else {
+        player.onplaying = ()=>{
+            if (currentAudio === player) highlight?.classList.add('reading');
+        };
+    }
     player.onended = ()=>{
         if (currentAudio === player) stop();
     };
@@ -124,7 +155,7 @@ async function prepareVoices(id) {
             packBytes(letterPack)
         ]);
         if (session !== voiceSession) return;
-        full.onclick = ()=>playClip(speech, pack.clips.full);
+        full.onclick = ()=>playClip(speech, pack.clips.full, pack.cueTimes);
         full.disabled = false;
         for (const button of parts){
             button.onclick = ()=>playClip(speech, pack.clips['part-' + button.dataset.sentence], button.parentElement);
