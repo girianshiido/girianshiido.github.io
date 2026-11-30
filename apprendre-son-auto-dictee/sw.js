@@ -1,5 +1,5 @@
 // Bump this version whenever a published application file changes.
-const CACHE = 'autodictee-pwa-v4';
+const CACHE = 'autodictee-pwa-v5';
 const ROOT = new URL('./', self.location.href);
 const INDEX = new URL('assets/voix/index.json', ROOT).href;
 const FILES = ['./','index.html','style.css','app.js','pwa.js','dictations.json','manifest.webmanifest','assets/atelier.webp','assets/le-vote.webp','assets/icon-192.png','assets/icon-512.png','assets/apple-touch-icon.png'];

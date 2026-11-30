@@ -19,3 +19,18 @@ body{background:radial-gradient(ellipse at 5% 0%,#efe8fa88,transparent 40%),radi
 .voice-choice,#voice-letters{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px}
 .voice-choice select{min-width:0;max-width:100%}
 #voice-letters button{min-width:44px;padding:8px 10px}
+
+#leave-order {
+  width: min(430px, calc(100% - 32px));
+  padding: 24px;
+  border: 1px solid #e6dceb;
+  border-radius: 22px;
+  background: #fffdf9;
+  color: inherit;
+  box-shadow: 0 16px 48px #30244233;
+}
+#leave-order::backdrop { background: #30244288; }
+#leave-order h2 { margin: 0 0 12px; font-size: 26px; }
+#leave-order p { margin: 0; line-height: 1.5; }
+.leave-order-actions { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 20px; }
+.leave-order-actions button { flex: 1 1 145px; }

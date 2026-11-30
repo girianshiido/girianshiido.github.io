@@ -131,7 +131,25 @@ async function init(){try{
 await refreshDictations();
 
 $('#dictation').onchange=()=>{current=dictations.find(d=>d.id===($('#dictation') as HTMLSelectElement).value)!;draft='';hidden=false;resetOrder();render()};
-document.querySelectorAll<HTMLButtonElement>('[data-mode]').forEach(b=>b.onclick=()=>{mode=b.dataset.mode as Mode;render()});
+const leaveOrderDialog = $<HTMLDialogElement>('#leave-order');
+document.querySelectorAll<HTMLButtonElement>('[data-mode]').forEach(button => {
+ button.onclick = () => {
+  const nextMode = button.dataset.mode as Mode;
+  if (mode === 'order' && nextMode === 'learn' && selected.length) {
+   leaveOrderDialog.showModal();
+   return;
+  }
+  mode = nextMode;
+  render();
+ };
+});
+$('#continue-order').onclick = () => leaveOrderDialog.close();
+$('#abandon-order').onclick = () => {
+ leaveOrderDialog.close();
+ resetOrder();
+ mode = 'learn';
+ render();
+};
 $('#stop').onclick=stop;window.addEventListener('pagehide',stop);
 document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'&&Date.now()-lastCatalogCheck>60000)void refreshDictations()});
 window.addEventListener('online',()=>{void refreshDictations()});

@@ -382,10 +382,25 @@ async function init() {
             resetOrder();
             render();
         };
-        document.querySelectorAll('[data-mode]').forEach((b)=>b.onclick = ()=>{
-                mode = b.dataset.mode;
+        const leaveOrderDialog = $('#leave-order');
+        document.querySelectorAll('[data-mode]').forEach((button)=>{
+            button.onclick = ()=>{
+                const nextMode = button.dataset.mode;
+                if (mode === 'order' && nextMode === 'learn' && selected.length) {
+                    leaveOrderDialog.showModal();
+                    return;
+                }
+                mode = nextMode;
                 render();
-            });
+            };
+        });
+        $('#continue-order').onclick = ()=>leaveOrderDialog.close();
+        $('#abandon-order').onclick = ()=>{
+            leaveOrderDialog.close();
+            resetOrder();
+            mode = 'learn';
+            render();
+        };
         $('#stop').onclick = stop;
         window.addEventListener('pagehide', stop);
         document.addEventListener('visibilitychange', ()=>{
