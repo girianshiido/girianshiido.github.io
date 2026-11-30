@@ -3,7 +3,7 @@
 Jeu tactile et accessible en TypeScript, sans dépendances : lecture avec des enregistrements Piper en français, puzzle de tous les mots, saisie et correction intégrale. Les étoiles sont conservées sur l’appareil. Aucun texte saisi n’est envoyé à un serveur.
 
 ## Ajouter une dictée
-Ajouter une entrée dans `dictations.json`, avec un `id` unique, `title`, `label` et la liste `sentences`. Le sélecteur et les trois activités se mettent à jour automatiquement.
+Ajouter une entrée à la fin de `dictations.json`, avec un `id` unique, `title`, `label` et la liste `sentences`. Le sélecteur et les trois activités se mettent à jour automatiquement. La dernière entrée est sélectionnée au lancement du jeu.
 
 ## Développement
 Node.js 24 ou ultérieur : `node build.mjs` génère `app.js` depuis `app.ts`. Servir ce dossier avec un serveur HTTP. Les fichiers statiques sont publiés directement par GitHub Pages. Aucune installation nécessaire.

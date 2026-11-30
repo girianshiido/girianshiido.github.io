@@ -483,16 +483,17 @@ async function refreshDictations(manual = false) {
                     ...d.sentences
                 ] : d.sentences
             }));
-        const exists = dictations.some((d)=>d.id === previousId);
-        $('#dictation').innerHTML = dictations.map((d)=>`<option value="${escapeHTML(d.id)}">${escapeHTML(d.label)}</option>`).join('');
-        if (previousId && exists) $('#dictation').value = previousId;
-        if (!current || !exists) {
-            current = dictations[0];
+        const selectionStillExists = dictations.some((d)=>d.id === previousId);
+        const picker = $('#dictation');
+        picker.innerHTML = dictations.map((d)=>`<option value="${escapeHTML(d.id)}">${escapeHTML(d.label)}</option>`).join('');
+        if (!selectionStillExists) {
+            current = dictations[dictations.length - 1];
             draft = '';
             hidden = false;
             resetOrder();
             if (previousId) render();
         }
+        picker.value = current.id;
         lastCatalogCheck = Date.now();
         const cached = r.headers.get('X-Autodictee-Offline') === '1';
         if (manual || previousCount && dictations.length > previousCount) $('#catalog-status').textContent = cached ? 'Hors connexion : les dictées enregistrées restent disponibles.' : dictations.length > previousCount && previousCount ? `${dictations.length - previousCount} nouvelle(s) dictée(s) disponible(s) dans le menu.` : 'La liste des dictées est à jour.';
@@ -554,7 +555,6 @@ async function init() {
         window.addEventListener('online', ()=>{
             void refreshDictations();
         });
-        resetOrder();
         render();
     } catch  {
         $('#game').textContent = 'Impossible de charger la dictée. Recharge la page pour réessayer.';

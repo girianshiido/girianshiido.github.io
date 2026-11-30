@@ -349,10 +349,17 @@ const r=await fetch('./dictations.json',{cache:'no-store'});if(!r.ok)throw Error
 const raw:Dictation[]=await r.json();if(!Array.isArray(raw)||!raw.length||!raw.every(d=>typeof d.id==='string'&&typeof d.title==='string'&&typeof d.label==='string'&&Array.isArray(d.sentences)&&d.sentences.every(s=>typeof s==='string')))throw Error();
 const previousCount=dictations.length,previousId=current?.id;
 dictations=raw.map(d=>({...d,sentences:d.includeTitle?[d.title,...d.sentences]:d.sentences}));
-const exists=dictations.some(d=>d.id===previousId);
-$('#dictation').innerHTML=dictations.map(d=>`<option value="${escapeHTML(d.id)}">${escapeHTML(d.label)}</option>`).join('');
-if(previousId&&exists)($('#dictation') as HTMLSelectElement).value=previousId;
-if(!current||!exists){current=dictations[0];draft='';hidden=false;resetOrder();if(previousId)render()}
+const selectionStillExists = dictations.some(d => d.id === previousId);
+const picker = $<HTMLSelectElement>('#dictation');
+picker.innerHTML = dictations.map(d => `<option value="${escapeHTML(d.id)}">${escapeHTML(d.label)}</option>`).join('');
+if (!selectionStillExists) {
+ current = dictations[dictations.length - 1];
+ draft = '';
+ hidden = false;
+ resetOrder();
+ if (previousId) render();
+}
+picker.value = current.id;
 lastCatalogCheck=Date.now();
 const cached=r.headers.get('X-Autodictee-Offline')==='1';
 if(manual||previousCount&&dictations.length>previousCount)$('#catalog-status').textContent=cached?'Hors connexion : les dictées enregistrées restent disponibles.':dictations.length>previousCount&&previousCount?`${dictations.length-previousCount} nouvelle(s) dictée(s) disponible(s) dans le menu.`:'La liste des dictées est à jour.';
@@ -396,6 +403,6 @@ $('#stop').onclick = stop;
 window.addEventListener('pagehide', stop);
 document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'&&Date.now()-lastCatalogCheck>60000)void refreshDictations()});
 window.addEventListener('online',()=>{void refreshDictations()});
-resetOrder();render()
+render()
 }catch{$('#game').textContent='Impossible de charger la dictée. Recharge la page pour réessayer.'}}
 init();
