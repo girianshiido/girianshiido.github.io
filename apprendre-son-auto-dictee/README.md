@@ -12,7 +12,7 @@ Les apostrophes droites et courbes et les variations d’espacement sont accept�
 
 `includeTitle: true` intègre le titre à la lecture, au puzzle et au champ dédié du mode écriture. Dans le puzzle, toucher un mot placé permet de le déplacer avec les flèches, de le retirer ou d’insérer le prochain mot après lui. La saisie est répartie entre le titre et les phrases.
 
-Les illustrations originales ont été générées par IA : scène de vote en classe et vignette carnet/crayon à la gouache, palette lavande, abricot et sauge. L’illustration du Petit Prince et les autres images sont optimisées en WebP dans `assets/`. La lecture vocale est limitée au mode apprentissage, avec 850 ms de pause entre le titre et les phrases ; les deux modes d’exercice ne comportent aucun bouton d’écoute.
+Les illustrations originales ont été générées par IA : scène de vote en classe et vignette carnet/crayon à la gouache, palette lavande, abricot et sauge. L’illustration du Petit Prince et les autres images sont optimisées en WebP dans `assets/`. La lecture vocale est limitée au mode apprentissage, avec 850 ms de pause entre le titre et les phrases à débit normal et 1,2 s en mode « Doucement » ; les deux modes d’exercice ne comportent aucun bouton d’écoute.
 
 ## Application installable (PWA)
 Installer depuis Safari sur iOS (Partager → Sur l’écran d’accueil) ou Chrome sur Android (Installer l’application). Le manifeste et les icônes ouvrent le jeu en fenêtre autonome. Le service worker, limité à ce dossier, conserve tous les fichiers pour un usage hors connexion après une première ouverture connectée. Les lectures Piper sont enregistrées et mises en cache avec le jeu.
@@ -24,7 +24,7 @@ Le catalogue `dictations.json` est chargé sans cache HTTP. La liste est actuali
 
 ## Voix et mises à jour
 
-Le mode « J’apprends » utilise des enregistrements **Piper SIWIS** à deux débits de synthèse, lent par défaut et normal. Les deux versions comprennent le texte entier avec des pauses de 850 ms, le titre, les phrases, les mots et les lettres. Les exercices restent silencieux. Les clips MP3 sont regroupés en fichiers par dictée ; `assets/voix/index.json` référence leurs positions. Le service worker télécharge le catalogue audio et tous les fichiers associés pour l’usage hors connexion.
+Le mode « J’apprends » utilise des enregistrements **Piper SIWIS** à deux débits de synthèse, lent par défaut et normal. Les deux débits sont disponibles pour le texte entier, le titre et les phrases. Les mots et les lettres sont toujours lus au débit normal. Les exercices restent silencieux. Les clips MP3 sont regroupés en fichiers par dictée ; `assets/voix/index.json` référence leurs positions. Le service worker télécharge le catalogue audio et tous les fichiers associés pour l’usage hors connexion.
 
 Après modification d’une dictée, installer `piper-tts==1.8.0` et FFmpeg, puis exécuter `python scripts/generate-voices.py /chemin/fr_FR-siwis-medium.onnx`. La [voix française SIWIS](https://huggingface.co/rhasspy/piper-voices/tree/main/fr/fr_FR/siwis/medium) provient du [corpus SIWIS](https://datashare.ed.ac.uk/handle/10283/2353) sous licence CC BY 4.0. Pour la présente publication, SHA-256 du modèle : `b1d946fd68d0347155fa59bce0a018924abbef3c1561181db45ca463d83963ef`.
 

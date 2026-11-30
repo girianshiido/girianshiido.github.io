@@ -12,7 +12,7 @@ function stars(){$('#stars').textContent=['learn','order','write'].map(m=>(achie
 type SentenceCue = [start:number,end:number];
 type ClipPack = {file:string;clips:Record<string,[number,number]>;cueTimes?:SentenceCue[]};
 type VoiceTracks = {letters:ClipPack;dictations:Record<string,ClipPack>};
-type VoiceIndex = VoiceTracks & {slow?:VoiceTracks};
+type VoiceIndex = VoiceTracks & {slow?:Pick<VoiceTracks,'dictations'>};
 const audioCache=new Map<string,Promise<ArrayBuffer>>();
 let currentAudio:HTMLAudioElement|null=null, audioURL:string|null=null;
 let voiceSession=0;
@@ -87,20 +87,21 @@ async function prepareVoices(id:string){
  $('#voice-status').textContent = 'Chargement de la voix…';
 
  try {
-  const readTracks = async (fresh = false) => {
+  const readIndex = async (fresh = false):Promise<VoiceIndex> => {
    const response = await fetch('assets/voix/index.json' + (fresh ? '?actualiser=1' : ''), {
     cache: fresh ? 'no-store' : 'default',
    });
    if (!response.ok) throw Error();
-   const index: VoiceIndex = await response.json();
-   return slow ? index.slow : index;
+   return response.json();
   };
-  let tracks = await readTracks();
-  if (!tracks?.dictations[id]) tracks = await readTracks(true);
-  const pack = tracks?.dictations[id];
-  if (!tracks || !pack) throw Error();
-  const letterPack = tracks.letters;
-  const [speech, letters] = await Promise.all([packBytes(pack), packBytes(letterPack)]);
+  const speechPack = (index:VoiceIndex) => (slow ? index.slow : index)?.dictations[id];
+  let index = await readIndex();
+  if (!speechPack(index) || !index.dictations[id]) index = await readIndex(true);
+  const pack = speechPack(index);
+  const wordPack = index.dictations[id];
+  if (!pack || !wordPack) throw Error();
+  const letterPack = index.letters;
+  const [speech, words, letters] = await Promise.all([packBytes(pack), packBytes(wordPack), packBytes(letterPack)]);
   if (session !== voiceSession) return;
 
   full.onclick = () => playClip(speech, pack.clips.full, pack.cueTimes);
@@ -110,10 +111,10 @@ async function prepareVoices(id:string){
    button.disabled = false;
   }
   picker.options.length = 1;
-  for (const key of Object.keys(pack.clips)) {
+  for (const key of Object.keys(wordPack.clips)) {
    if (key.startsWith('word-')) picker.add(new Option(key.slice(5)));
   }
-  picker.value = pack.clips['word-' + chosenWord] ? chosenWord : '';
+  picker.value = wordPack.clips['word-' + chosenWord] ? chosenWord : '';
   picker.disabled = false;
   const showLetters = () => {
    wordButton.disabled = !picker.value;
@@ -130,7 +131,7 @@ async function prepareVoices(id:string){
    }
   };
   picker.onchange = () => { stop(); showLetters(); };
-  wordButton.onclick = () => { if (picker.value) playClip(speech, pack.clips['word-' + picker.value]); };
+  wordButton.onclick = () => { if (picker.value) playClip(words, wordPack.clips['word-' + picker.value]); };
   showLetters();
   $('#voice-status').textContent = '';
  } catch {
