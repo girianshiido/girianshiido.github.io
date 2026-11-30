@@ -1,5 +1,5 @@
 // Bump this version whenever a published application file changes.
-const CACHE = 'autodictee-pwa-v6';
+const CACHE = 'autodictee-pwa-v7';
 const ROOT = new URL('./', self.location.href);
 const INDEX = new URL('assets/voix/index.json', ROOT).href;
 const FILES = ['./','index.html','style.css','app.js','pwa.js','dictations.json','manifest.webmanifest','assets/atelier.webp','assets/le-vote.webp','assets/le-petit-prince.webp','assets/icon-192.png','assets/icon-512.png','assets/apple-touch-icon.png'];
@@ -9,7 +9,8 @@ self.addEventListener('install', event => {
     const index=await fetch(INDEX,{cache:'reload'});
     if(!index.ok)throw Error('Catalogue audio indisponible.');
     const packs=await index.clone().json();
-    const assets=[packs.letters,...Object.values(packs.dictations)].map(pack=>pack.file);
+    const tracks=packs.slow?[packs,packs.slow]:[packs];
+    const assets=tracks.flatMap(track=>[track.letters,...Object.values(track.dictations)].map(pack=>pack.file));
     await cache.addAll([...FILES,...assets].map(path=>new Request(new URL(path,ROOT),{cache:'reload'})));
     await cache.put(INDEX,index);
   })());

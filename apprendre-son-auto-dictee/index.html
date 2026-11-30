@@ -1,10 +1,108 @@
-<!doctype html><html lang="fr"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="theme-color" content="#7555a0"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="Auto-dictée"><meta name="apple-mobile-web-app-status-bar-style" content="default"><link rel="manifest" href="manifest.webmanifest"><link rel="apple-touch-icon" sizes="180x180" href="assets/apple-touch-icon.png"><link rel="icon" type="image/png" sizes="192x192" href="assets/icon-192.png"><title>Apprendre son auto-dictée</title><link rel="stylesheet" href="style.css?v=dictation-2"><body><main><header><img class="atelier-mark" src="assets/atelier.webp" width="76" height="76" alt="" aria-hidden="true"><div><small>MON PETIT ATELIER DE FRANÇAIS</small><h1>Apprendre son auto-dictée</h1></div></header><div class="install-row"><span id="offline-status" role="status"></span><button id="update-app" type="button">↻ Mise à jour</button></div><p id="update-status" role="status" hidden></p><div class="top"><label for="dictation">Mon auto-dictée</label><div class="dictation-select"><select id="dictation"></select></div><span id="stars" aria-label="Progression"></span></div><p id="catalog-status" role="status" aria-live="polite"></p><nav aria-label="Les trois modes"><button data-mode="learn">📖 <span>1. J’apprends</span></button><button data-mode="order">🧩 <span>2. Je remets en ordre</span></button><button data-mode="write">✏️ <span>3. J’écris</span></button></nav><article><div class="heading"><div><small id="step"></small><h2 id="title"></h2></div><figure class="dictation-art" hidden><img id="dictation-art" width="360" height="240" alt=""><figcaption>Une histoire à lire, à écouter et à retenir.</figcaption></figure></div><div class="audio"><button id="listen" class="primary" disabled>▶ Écouter toute la dictée</button><button id="stop">■ Arrêter</button><label>Vitesse <select id="speed"><option value="0.8">Doucement</option><option value="1">Normale</option></select></label></div><p id="voice-status" role="status"></p><div id="game"></div><div id="feedback" role="status" aria-live="polite"></div></article><footer>Un petit pas à la fois. Tu peux recommencer autant que tu veux !</footer></main>
-<dialog id="leave-dictation" aria-labelledby="leave-dictation-title" aria-describedby="leave-dictation-message">
-  <h2 id="leave-dictation-title">Quitter ta dictée ?</h2>
-  <p id="leave-dictation-message"></p>
-  <div class="leave-dictation-actions">
-    <button id="continue-dictation" class="primary" type="button" autofocus>Continuer ma dictée</button>
-    <button id="abandon-dictation" type="button">Quitter ma dictée</button>
-  </div>
-</dialog>
-<script type="module" src="app.js?v=dictation-2"></script><script type="module" src="pwa.js?v=piper-1"></script></body></html>
+<!doctype html>
+<html lang="fr">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#553d7d">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-title" content="Auto-dictée">
+  <meta name="apple-mobile-web-app-status-bar-style" content="default">
+  <link rel="manifest" href="manifest.webmanifest">
+  <link rel="apple-touch-icon" sizes="180x180" href="assets/apple-touch-icon.png">
+  <link rel="icon" type="image/png" sizes="192x192" href="assets/icon-192.png">
+  <title>Apprendre son auto-dictée</title>
+  <link rel="stylesheet" href="style.css?v=atelier-1">
+</head>
+<body>
+  <main>
+    <header class="masthead">
+      <div class="brand">
+        <img class="atelier-mark" src="assets/atelier.webp" width="64" height="64" alt="">
+        <h1>Apprendre son auto-dictée</h1>
+      </div>
+      <div class="app-tools">
+        <button id="install-app" type="button"><span aria-hidden="true">↓</span> Installer</button>
+        <button id="update-app" type="button">↻ Mise à jour</button>
+      </div>
+    </header>
+    <p id="update-status" class="status" role="status" hidden></p>
+
+    <div class="dictation-toolbar">
+      <div class="dictation-select">
+        <label for="dictation">Ma dictée</label>
+        <select id="dictation"></select>
+      </div>
+      <span id="stars" aria-label="Progression"></span>
+    </div>
+    <p id="catalog-status" class="status" role="status"></p>
+
+    <nav aria-label="Les trois modes">
+      <button type="button" data-mode="learn" aria-pressed="false">
+        <span class="mode-icon" aria-hidden="true">📖</span>
+        <span>J’apprends</span>
+      </button>
+      <button type="button" data-mode="order" aria-pressed="false">
+        <span class="mode-icon" aria-hidden="true">🧩</span>
+        <span>Je remets en ordre</span>
+      </button>
+      <button type="button" data-mode="write" aria-pressed="false">
+        <span class="mode-icon" aria-hidden="true">✏️</span>
+        <span>J’écris</span>
+      </button>
+    </nav>
+
+    <article>
+      <div class="heading">
+        <div>
+          <h2 id="title"></h2>
+          <p id="step"></p>
+        </div>
+        <figure class="dictation-art" hidden>
+          <img id="dictation-art" width="360" height="240" alt="">
+        </figure>
+      </div>
+      <div class="work-area">
+        <div class="audio" hidden>
+          <div class="transport">
+            <button id="listen" class="primary" type="button" disabled>▶︎ Écouter la dictée</button>
+            <button id="stop" type="button" disabled><span aria-hidden="true">■</span> Arrêter</button>
+          </div>
+          <div class="learn-options">
+            <label for="speed">Vitesse</label>
+            <select id="speed">
+              <option value="normal" selected>Normale</option>
+              <option value="slow">Doucement</option>
+            </select>
+            <button id="hide" type="button" aria-pressed="false">Cacher le texte</button>
+          </div>
+        </div>
+        <p id="voice-status" class="status" role="status"></p>
+        <div id="game"></div>
+        <div id="feedback" role="status" aria-live="polite"></div>
+      </div>
+    </article>
+    <footer class="app-status">
+      <p id="offline-status" class="status" role="status"></p>
+    </footer>
+  </main>
+
+  <dialog id="leave-dictation" aria-labelledby="leave-dictation-title" aria-describedby="leave-dictation-message">
+    <h2 id="leave-dictation-title">Quitter ta dictée ?</h2>
+    <p id="leave-dictation-message"></p>
+    <div class="dialog-actions">
+      <button id="continue-dictation" class="primary" type="button" autofocus>Continuer ma dictée</button>
+      <button id="abandon-dictation" type="button">Quitter ma dictée</button>
+    </div>
+  </dialog>
+
+  <dialog id="install-help" aria-labelledby="install-help-title" aria-describedby="install-help-message">
+    <h2 id="install-help-title">Installer le jeu</h2>
+    <p id="install-help-message"></p>
+    <form method="dialog" class="dialog-actions">
+      <button class="primary" autofocus>Fermer</button>
+    </form>
+  </dialog>
+  <script type="module" src="app.js?v=atelier-1"></script>
+  <script type="module" src="pwa.js?v=atelier-1"></script>
+</body>
+</html>

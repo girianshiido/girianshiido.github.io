@@ -29,14 +29,21 @@ WORDS = re.compile(r"[^\W\d_]+(?:[’'-][^\W\d_]+)*")
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("model", type=Path)
+    parser.add_argument("--dictation", help="Regenerate only this dictation, using the existing voice index.")
+    parser.add_argument("--speed", choices=("all", "normal", "slow"), default="all",
+                        help="Choose which recording speeds to regenerate.")
     args = parser.parse_args()
+    entries = json.loads((ROOT / "dictations.json").read_text())
+    if args.dictation:
+        entries = [entry for entry in entries if entry["id"] == args.dictation]
+        if not entries:
+            parser.error(f"Unknown dictation: {args.dictation}")
     voice = PiperVoice.load(args.model)
-    config = SynthesisConfig(length_scale=1.06)
     rate = voice.config.sample_rate
     folder = ROOT / "assets/voix"
     folder.mkdir(parents=True, exist_ok=True)
 
-    def pcm(text):
+    def pcm(text, config):
         chunks = [chunk.audio_int16_array for chunk in voice.synthesize(text, syn_config=config)]
         if not chunks:
             raise ValueError(f"No speech: {text!r}")
@@ -65,21 +72,37 @@ def main():
         path.write_bytes(payload)
         return dict(file=path.relative_to(ROOT).as_posix(), clips=index)
 
-    library = {"letters": write_pack("lettres", ((key, pcm(value)) for key, value in LETTERS.items())),
-               "dictations": {}}
-    for entry in json.loads((ROOT / "dictations.json").read_text()):
-        parts = ([entry["title"]] if entry.get("includeTitle") else []) + entry["sentences"]
-        readings = [pcm(text) for text in parts]
-        gap = np.zeros(round(rate * 0.85), dtype=np.int16)
-        full = np.concatenate([x for i, clip in enumerate(readings) for x in ((gap, clip) if i else (clip,))])
-        words = list(dict.fromkeys(word for part in parts for word in WORDS.findall(part.lower())))
-        missing = set("".join(words)) - LETTERS.keys()
-        if missing:
-            raise ValueError(f"Unrecorded letters: {missing}")
-        clips = [("full", full), *((f"part-{i}", clip) for i, clip in enumerate(readings))]
-        clips.extend((f"word-{word}", pcm(word + ".")) for word in words)
-        library["dictations"][entry["id"]] = write_pack(entry["id"], clips)
-    (folder / "index.json").write_text(json.dumps(library, indent=2, ensure_ascii=False) + "\n")
+    index_file = folder / "index.json"
+    library = json.loads(index_file.read_text()) if args.dictation or args.speed != "all" else {}
+    speeds = {"normal": 1.06, "slow": 1.33}
+    for speed, length_scale in speeds.items():
+        if args.speed not in ("all", speed):
+            continue
+        config = SynthesisConfig(length_scale=length_scale)
+        tracks = library if speed == "normal" else library.setdefault("slow", {})
+        suffix = "" if speed == "normal" else "-lent"
+        if not args.dictation or "letters" not in tracks:
+            tracks["letters"] = write_pack("lettres" + suffix, (
+                (key, pcm(text, config)) for key, text in LETTERS.items()
+            ))
+        dictations = tracks.setdefault("dictations", {})
+        for entry in entries:
+            parts = ([entry["title"]] if entry.get("includeTitle") else []) + entry["sentences"]
+            # Use the /z/ as the onset of « étranges » so Piper articulates the liaison.
+            spoken_parts = [part.replace("personnages étranges", "personnages zétranges")
+                            for part in parts] if entry["id"] == "autodictee-7" else parts
+            readings = [pcm(text, config) for text in spoken_parts]
+            gap = np.zeros(round(rate * 0.85), dtype=np.int16)
+            full = np.concatenate([x for i, clip in enumerate(readings) for x in ((gap, clip) if i else (clip,))])
+            words = list(dict.fromkeys(word for part in parts for word in WORDS.findall(part.lower())))
+            missing = set("".join(words)) - LETTERS.keys()
+            if missing:
+                raise ValueError(f"Unrecorded letters: {missing}")
+            clips = [("full", full), *((f"part-{i}", clip) for i, clip in enumerate(readings))]
+            clips.extend((f"word-{word}", pcm(word + ".", config)) for word in words)
+            dictations[entry["id"]] = write_pack(entry["id"] + suffix, clips)
+    index_file.write_text(json.dumps(library, indent=2, ensure_ascii=False) + "\n")
+
 
 if __name__ == "__main__":
     main()
