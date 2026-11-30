@@ -1153,6 +1153,13 @@ footer a { color: inherit; text-underline-offset: 2px; }
 .header-actions { display: flex; flex-wrap: wrap; gap: 8px; justify-content: end; }
 .header-actions .install-button { white-space: nowrap; }
 .header-actions .install-button:disabled { opacity: .65; cursor: progress; }
+.header-actions .update-ready {
+  border-color: #b07520;
+  background: #ffe29a;
+  color: #573307;
+  box-shadow: 0 0 0 3px #ffc75a55, 0 0 17px #efac3e7a;
+}
+.header-actions .update-ready span { color: inherit; }
 .pack-picker { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 13px; margin: 0 0 15px; }
 .pack-picker label { font-weight: 800; color: var(--green-dark); }
 .pack-picker select { min-width: 0; max-width: 100%; padding: 8px 12px; border: 1px solid var(--line); border-radius: 10px; background: var(--cream); color: var(--ink); font: inherit; font-weight: 750; }

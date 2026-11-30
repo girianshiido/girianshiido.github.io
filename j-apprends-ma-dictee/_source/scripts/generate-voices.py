@@ -148,10 +148,17 @@ def emphasize_rac_release(samples, rate):
 
 
 def save_wave(samples, rate, destination):
+    samples = samples.astype("<i2")
+    start = onset(samples, rate)
+    if start * 1000 > 10 * rate:
+        # Certains traitements de consonnes exposent un nouveau silence initial.
+        samples = samples[max(0, start - round(rate * 0.002)):].copy()
+        fade = round(rate * 0.0015)
+        samples[:fade] = samples[:fade] * np.linspace(0, 1, fade)
     destination.parent.mkdir(parents=True, exist_ok=True)
     with wave.open(str(destination), "wb") as stream:
         stream.setparams((1, 2, rate, len(samples), "NONE", "not compressed"))
-        stream.writeframes(samples.astype("<i2").tobytes())
+        stream.writeframes(samples.tobytes())
     with wave.open(str(destination), "rb") as stream:
         measured = onset(np.frombuffer(stream.readframes(stream.getnframes()), dtype="<i2"), rate) * 1000 / rate
     if measured > 10:

@@ -1,0 +1,39 @@
+{
+  "id": "dictee-3",
+  "title": "Dictée 3 : Le Peuple loup (Irlande)",
+  "words": [
+    { "id": "irlande", "parts": "Ir|lande", "ipa": "iʁ lɑ̃d", "group": "Noms", "voice": { "word": "Irlande.", "syllables": [null, "lande."] } },
+    { "id": "pere", "parts": "père", "ipa": "pɛʁ", "group": "Noms", "voice": { "word": "père." } },
+    { "id": "loup", "parts": "loup", "ipa": "lu", "group": "Noms", "voice": { "word": "loup." } },
+    { "id": "louve", "parts": "louve", "ipa": "luv", "group": "Noms", "voice": { "word": "louve." } },
+    { "id": "chasseur", "parts": "chas|seur", "ipa": "ʃa sœʁ", "group": "Noms", "voice": { "word": "chasseur.", "syllables": ["chat.", "sœur."] } },
+    { "id": "foret", "parts": "fo|rêt", "ipa": "fɔ ʁɛ", "group": "Noms", "voice": { "word": "forêt.", "syllables": [null, "raie."] } },
+    { "id": "fille", "parts": "fille", "ipa": "fij", "group": "Noms" },
+    { "id": "jour", "parts": "jour", "ipa": "ʒuʁ", "group": "Noms", "voice": { "word": "jour." } },
+    { "id": "nuit", "parts": "nuit", "ipa": "nɥi", "group": "Noms", "voice": { "word": "nuit." } },
+    { "id": "fillette", "parts": "fi|llette", "ipa": "fi jɛt", "group": "Noms" },
+    { "id": "animal", "parts": "a|ni|mal", "ipa": "a ni mal", "group": "Noms", "voice": { "word": "animal.", "syllables": ["ah.", "nid.", "mal."] } },
+    { "id": "animaux", "parts": "a|ni|maux", "ipa": "a ni mo", "group": "Noms", "voice": { "word": "animaux.", "syllables": ["ah.", "nid.", "maux."] } },
+    { "id": "ami", "parts": "a|mi", "ipa": "a mi", "group": "Noms", "voice": { "word": "ami.", "syllables": ["ah.", "mie."] } },
+    { "id": "amie", "parts": "a|mie", "ipa": "a mi", "group": "Noms", "voice": { "word": "amie.", "syllables": ["ah.", "mie."] } },
+    { "id": "humain", "parts": "hu|main", "ipa": "y mɛ̃", "group": "Noms", "voice": { "word": "humain.", "syllables": ["hue.", "main."] } },
+    { "id": "nature", "parts": "na|ture", "ipa": "na tyʁ", "group": "Noms", "voice": { "word": "nature." } },
+    { "id": "vivre", "parts": "vivre", "ipa": "vivʁ", "group": "Verbes", "voice": { "word": "vivre." } },
+    { "id": "rencontrer", "parts": "ren|con|trer", "ipa": "ʁɑ̃ kɔ̃ tʁe", "group": "Verbes", "voice": { "word": "rencontrer.", "syllables": ["rang.", "qu’on.", null] } },
+    { "id": "tuer", "parts": "tu|er", "ipa": "ty e", "group": "Verbes", "voice": { "word": "tuer.", "syllables": ["tu.", "hé."] } },
+    { "id": "detruire", "parts": "dé|truire", "ipa": "de tʁɥiʁ", "group": "Verbes", "voice": { "word": "détruire.", "syllables": ["dé.", null] } },
+    { "id": "petit", "parts": "pe|tit", "ipa": "pə ti", "group": "Adjectifs" },
+    { "id": "petite", "parts": "pe|tite", "ipa": "pə tit", "group": "Adjectifs" },
+    { "id": "en", "parts": "en", "ipa": "ɑ̃", "group": "Mots invariables" },
+    { "id": "qui", "parts": "qui", "ipa": "ki", "group": "Mots invariables", "voice": { "word": "qui." } },
+    { "id": "que", "parts": "que", "ipa": "kə", "group": "Mots invariables", "voice": { "word": "que." } }
+  ],
+  "sounds": [
+    { "sound": "ou", "wordIds": ["loup", "louve", "jour"], "color": "#54a99a" },
+    { "sound": "ill", "wordIds": ["fille", "fillette"], "color": "#8872bd" },
+    { "sound": "ui", "wordIds": ["nuit", "detruire"], "color": "#6286bc" },
+    { "sound": "en", "wordIds": ["en", "rencontrer"], "color": "#d47b66" },
+    { "sound": "er", "wordIds": ["rencontrer", "tuer"], "color": "#5e8ca8" },
+    { "sound": "qu", "wordIds": ["qui", "que"], "color": "#a884d8" }
+  ]
+}

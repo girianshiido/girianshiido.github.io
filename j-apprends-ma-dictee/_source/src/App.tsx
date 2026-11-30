@@ -726,11 +726,17 @@ function Game({ pack, choosePack, installation }: {
             <p className="intro">Écoute le mot. Attrape ses morceaux. Assemble-le !</p>
           </div>
           <div className="header-actions">
-            <button className="install-button" type="button" onClick={installation.install}>
+            {installation.canInstall && <button className="install-button" type="button" onClick={installation.install}>
               <span aria-hidden="true">↓</span> Installer
-            </button>
-            <button className="install-button" type="button" onClick={installation.update} disabled={installation.updating}>
-              <span aria-hidden="true">↻</span> {installation.updating ? "Vérification…" : "Mettre à jour"}
+            </button>}
+            <button
+              className={`install-button${installation.updateAvailable ? " update-ready" : ""}`}
+              type="button"
+              onClick={installation.update}
+              disabled={installation.updating}
+              aria-label={installation.updateAvailable && !installation.updating ? "Mettre à jour – nouvelle version disponible" : undefined}
+            >
+              <span aria-hidden="true">↻</span> {installation.updating ? "Mise à jour…" : "Mettre à jour"}
             </button>
           </div>
         </header>
