@@ -1,8 +1,8 @@
 // Bump this version whenever a published application file changes.
-const CACHE = 'autodictee-pwa-v5';
+const CACHE = 'autodictee-pwa-v6';
 const ROOT = new URL('./', self.location.href);
 const INDEX = new URL('assets/voix/index.json', ROOT).href;
-const FILES = ['./','index.html','style.css','app.js','pwa.js','dictations.json','manifest.webmanifest','assets/atelier.webp','assets/le-vote.webp','assets/icon-192.png','assets/icon-512.png','assets/apple-touch-icon.png'];
+const FILES = ['./','index.html','style.css','app.js','pwa.js','dictations.json','manifest.webmanifest','assets/atelier.webp','assets/le-vote.webp','assets/le-petit-prince.webp','assets/icon-192.png','assets/icon-512.png','assets/apple-touch-icon.png'];
 self.addEventListener('install', event => {
   event.waitUntil((async()=>{
     const cache=await caches.open(CACHE);

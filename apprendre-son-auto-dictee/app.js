@@ -164,11 +164,35 @@ function resetOrder() {
     activeWord = -1;
     bank = shuffle(words.map((_, i)=>i));
 }
+const illustrations = new Map([
+    [
+        'autodictee-4',
+        {
+            src: 'assets/le-vote.webp',
+            alt: 'Une élève dépose son bulletin dans une urne pour élire les délégués de classe.'
+        }
+    ],
+    [
+        'autodictee-7',
+        {
+            src: 'assets/le-petit-prince.webp',
+            alt: 'Assis sur sa petite planète près de sa rose, le Petit Prince regarde les étoiles.'
+        }
+    ]
+]);
+function renderIllustration() {
+    const illustration = illustrations.get(current.id);
+    $('.dictation-art').hidden = !illustration;
+    if (!illustration) return;
+    const image = $('#dictation-art');
+    image.src = illustration.src;
+    image.alt = illustration.alt;
+}
 function render() {
     stop();
     voiceSession++;
     $('#voice-status').textContent = '';
-    $('.dictation-art').hidden = current.id !== 'autodictee-4';
+    renderIllustration();
     $('.audio').hidden = mode !== 'learn';
     $('#feedback').textContent = '';
     $('#title').textContent = current.title;
@@ -382,25 +406,30 @@ async function init() {
             resetOrder();
             render();
         };
-        const leaveOrderDialog = $('#leave-order');
+        const leaveDictationDialog = $('#leave-dictation');
+        const abandonDictation = $('#abandon-dictation');
+        $('#continue-dictation').onclick = ()=>leaveDictationDialog.close();
         document.querySelectorAll('[data-mode]').forEach((button)=>{
             button.onclick = ()=>{
                 const nextMode = button.dataset.mode;
-                if (mode === 'order' && nextMode === 'learn' && selected.length) {
-                    leaveOrderDialog.showModal();
+                if (nextMode === mode) return;
+                const hasProgress = mode === 'order' ? selected.length > 0 : mode === 'write' && Boolean(draft.trim());
+                if (hasProgress) {
+                    $('#leave-dictation-message').textContent = mode === 'order' ? 'Si tu quittes cet exercice, tu devras replacer tous les mots depuis le début.' : 'Si tu quittes cet exercice, tu devras réécrire ta dictée depuis le début.';
+                    abandonDictation.onclick = ()=>{
+                        leaveDictationDialog.close();
+                        if (mode === 'order') resetOrder();
+                        else draft = '';
+                        mode = nextMode;
+                        render();
+                    };
+                    leaveDictationDialog.showModal();
                     return;
                 }
                 mode = nextMode;
                 render();
             };
         });
-        $('#continue-order').onclick = ()=>leaveOrderDialog.close();
-        $('#abandon-order').onclick = ()=>{
-            leaveOrderDialog.close();
-            resetOrder();
-            mode = 'learn';
-            render();
-        };
         $('#stop').onclick = stop;
         window.addEventListener('pagehide', stop);
         document.addEventListener('visibilitychange', ()=>{

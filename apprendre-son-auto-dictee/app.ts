@@ -87,7 +87,27 @@ async function prepareVoices(id:string){
 }
 function shuffle(a:number[]){for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a}
 function resetOrder(){words=current.sentences.join(' ').split(' ');selected=[];cursor=0;activeWord=-1;bank=shuffle(words.map((_,i)=>i))}
-function render(){stop();voiceSession++;$('#voice-status').textContent='';$('.dictation-art').hidden=current.id!=='autodictee-4';$('.audio').hidden=mode!=='learn';$('#feedback').textContent='';$('#title').textContent=current.title;$('#step').textContent=mode==='learn'?'JE LIS, J’ÉCOUTE, JE MÉMORISE':mode==='order'?'LE PUZZLE DES MOTS':'À MOI DE JOUER';document.querySelectorAll<HTMLButtonElement>('[data-mode]').forEach(b=>{b.classList.toggle('active',b.dataset.mode===mode);b.setAttribute('aria-pressed',String(b.dataset.mode===mode))});stars();const g=$('#game');
+const illustrations = new Map<string, {src:string;alt:string}>([
+ ['autodictee-4', {
+  src: 'assets/le-vote.webp',
+  alt: 'Une élève dépose son bulletin dans une urne pour élire les délégués de classe.',
+ }],
+ ['autodictee-7', {
+  src: 'assets/le-petit-prince.webp',
+  alt: 'Assis sur sa petite planète près de sa rose, le Petit Prince regarde les étoiles.',
+ }],
+]);
+
+function renderIllustration(){
+ const illustration = illustrations.get(current.id);
+ $('.dictation-art').hidden = !illustration;
+ if (!illustration) return;
+ const image = $<HTMLImageElement>('#dictation-art');
+ image.src = illustration.src;
+ image.alt = illustration.alt;
+}
+
+function render(){stop();voiceSession++;$('#voice-status').textContent='';renderIllustration();$('.audio').hidden=mode!=='learn';$('#feedback').textContent='';$('#title').textContent=current.title;$('#step').textContent=mode==='learn'?'JE LIS, J’ÉCOUTE, JE MÉMORISE':mode==='order'?'LE PUZZLE DES MOTS':'À MOI DE JOUER';document.querySelectorAll<HTMLButtonElement>('[data-mode]').forEach(b=>{b.classList.toggle('active',b.dataset.mode===mode);b.setAttribute('aria-pressed',String(b.dataset.mode===mode))});stars();const g=$('#game');
 if(mode==='learn'){g.innerHTML=`<p class="hint">Lis chaque phrase. Écoute-la, puis essaie de la dire sans regarder.</p><div id="sentences">${current.sentences.map((s,i)=>`<section class="sentence"><span class="text ${hidden?'hidden':''}">${escapeHTML(s)}</span><button data-sentence="${i}" disabled>🔊 ${current.includeTitle&&i===0?"Écouter le titre":"Écouter cette phrase"}</button></section>`).join('')}</div><details class="voice-workshop" ${hidden?'hidden':''}><summary>Écouter les mots et les lettres</summary><div class="voice-choice"><select id="voice-word" aria-label="Choisir un mot" disabled><option value="">Choisir un mot…</option></select><button id="listen-word" disabled>▶ Écouter le mot</button></div><div id="voice-letters" aria-label="Lettres à écouter"></div></details><div class="actions"><button id="hide">${hidden?'👀 Montrer':'🙈 Cacher'} le texte</button><button id="learned" class="primary">Je connais ma dictée ★</button></div>`;void prepareVoices(current.id);$('#hide').onclick=()=>{hidden=!hidden;render()};$('#learned').onclick=()=>{award();$('#feedback').innerHTML='<span class="success">★ Première étape réussie !</span><br>Essaie maintenant le puzzle des mots.'}}
 if(mode==='order'){g.innerHTML=`<p class="hint">Touche les mots de la réserve : ils s’ajoutent dans ton texte. Pour corriger, touche un mot de ta réponse.</p><div class="progress-row"><span id="count"></span><span>Ton texte prend forme ✨</span></div><progress id="progress" max="1" value="0"></progress><div class="puzzle-layout"><section class="composition"><h3>Ma dictée</h3><div id="answer" aria-label="Ma réponse"></div><div id="editbar" class="editbar"></div></section><section class="reserve"><h3>Les mots à placer <span id="remaining"></span></h3><div class="bank" id="bank"></div></section></div><div class="actions"><button id="check" class="primary">✓ Vérifier mon texte</button><button id="undo">↶ Dernier mot</button><button id="reset">↻ Recommencer</button></div>`;drawWords();$('#check').onclick=checkOrder;$('#undo').onclick=()=>{const id=selected.pop();if(id!==undefined)bank.push(id);cursor=selected.length;activeWord=-1;drawWords()};$('#reset').onclick=()=>{resetOrder();drawWords()}}
 if(mode==='write'){g.innerHTML=`<p class="hint">Commence par le titre, puis écris une phrase à la fois. Tout sera vérifié ensemble.</p><div class="writing-pages">${current.sentences.map((s,i)=>`<section class="writing-card"><div class="writing-heading"><label for="draft-${i}"><span class="number">${current.includeTitle&&i===0?"T":current.includeTitle?i:i+1}</span> ${current.includeTitle&&i===0?"Le titre":"Phrase "+(current.includeTitle?i:i+1)}</label></div><textarea id="draft-${i}" data-part="${i}" rows="${current.includeTitle&&i===0?1:3}" placeholder="${current.includeTitle&&i===0?"Le titre…":"Écris la phrase ici…"}" spellcheck="false" autocorrect="off" autocapitalize="off" autocomplete="off"></textarea>${i<current.sentences.length-1?`<button class="next-sentence" data-next="${i+1}">Phrase suivante ↓</button>`:''}</section>`).join('')}</div><div class="actions"><button id="correct" class="primary">✓ Vérifier ma dictée</button><button id="clear">Recommencer</button></div>`;
@@ -131,25 +151,32 @@ async function init(){try{
 await refreshDictations();
 
 $('#dictation').onchange=()=>{current=dictations.find(d=>d.id===($('#dictation') as HTMLSelectElement).value)!;draft='';hidden=false;resetOrder();render()};
-const leaveOrderDialog = $<HTMLDialogElement>('#leave-order');
+const leaveDictationDialog = $<HTMLDialogElement>('#leave-dictation');
+const abandonDictation = $('#abandon-dictation');
+$('#continue-dictation').onclick = () => leaveDictationDialog.close();
 document.querySelectorAll<HTMLButtonElement>('[data-mode]').forEach(button => {
  button.onclick = () => {
   const nextMode = button.dataset.mode as Mode;
-  if (mode === 'order' && nextMode === 'learn' && selected.length) {
-   leaveOrderDialog.showModal();
+  if (nextMode === mode) return;
+  const hasProgress = mode === 'order' ? selected.length > 0 : mode === 'write' && Boolean(draft.trim());
+  if (hasProgress) {
+   $('#leave-dictation-message').textContent = mode === 'order'
+    ? 'Si tu quittes cet exercice, tu devras replacer tous les mots depuis le début.'
+    : 'Si tu quittes cet exercice, tu devras réécrire ta dictée depuis le début.';
+   abandonDictation.onclick = () => {
+    leaveDictationDialog.close();
+    if (mode === 'order') resetOrder();
+    else draft = '';
+    mode = nextMode;
+    render();
+   };
+   leaveDictationDialog.showModal();
    return;
   }
   mode = nextMode;
   render();
  };
 });
-$('#continue-order').onclick = () => leaveOrderDialog.close();
-$('#abandon-order').onclick = () => {
- leaveOrderDialog.close();
- resetOrder();
- mode = 'learn';
- render();
-};
 $('#stop').onclick=stop;window.addEventListener('pagehide',stop);
 document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'&&Date.now()-lastCatalogCheck>60000)void refreshDictations()});
 window.addEventListener('online',()=>{void refreshDictations()});
