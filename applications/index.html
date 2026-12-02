@@ -10,6 +10,37 @@
     <link href="https://fonts.googleapis.com/css2?family=DM+Mono:wght@400;500&amp;family=Fraunces:opsz,wght@9..144,600;9..144,700&amp;family=Manrope:wght@400;500;600;700;800&amp;display=swap" rel="stylesheet">
     <link rel="stylesheet" href="styles.css">
     <link rel="stylesheet" href="enhancements.css">
+    <style>
+      .catalog-section { padding: clamp(2.5rem, 5vw, 5rem) 7vw; border-top: 1px solid var(--line); }
+      .catalog-section, #applications { scroll-margin-top: 85px; }
+      .catalog-section h2 {
+        font: 700 clamp(2.1rem, 4vw, 3.8rem) / 1 var(--serif);
+        letter-spacing: -.05em;
+        margin: 0 0 1.6rem;
+      }
+      .catalog-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 265px), 1fr)); gap: 1rem; }
+      .catalog-card {
+        display: flex;
+        flex-direction: column;
+        align-items: flex-start;
+        padding: 1.4rem;
+        border: 1px solid var(--line);
+        border-radius: 1rem;
+        background: #fff;
+      }
+      .catalog-card h3 { font: 700 1.65rem / 1.05 var(--serif); margin: 0; }
+      .catalog-card .project-number { color: #94412f; margin-bottom: .65rem; }
+      .catalog-card h3 + p { color: #4e4f5e; line-height: 1.55; margin: .85rem 0 1.15rem; }
+      .catalog-card a { color: inherit; margin-top: auto; font-weight: 800; text-underline-offset: .22em; }
+      .catalog-card .production-status { margin-bottom: 0; }
+      #en-production { background: #eef0f6; }
+      #en-production .catalog-grid { margin-bottom: 1rem; }
+      #en-production .project { padding: clamp(1.4rem, 4vw, 3.5rem); border: 1px solid var(--line); border-radius: 1rem; }
+      .sr-only { position: absolute; width: 1px; height: 1px; padding: 0; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+      @media (max-width: 780px) {
+        .catalog-section { padding-inline: 1.2rem; }
+      }
+    </style>
   </head>
   <body>
     <a class="skip-link" href="#applications">Aller aux applications</a>
@@ -26,14 +57,18 @@
       <div class="project-nav-inner">
         <span class="nav-label">Explorer</span>
         <div class="nav-scroll">
-          <a href="#nourris-moi">Nourris-moi&nbsp;!</a><a href="#petits-nombres">Petits Nombres</a><a href="#subitize">Subitize</a><a href="#nombres-1-100">0–100</a><a href="#fabrique">Fabrique des mots</a><a href="#nexus">NEXUS</a><a href="#astra">Astra Complex 2</a><a href="#eigenforge">EIGENFORGE</a><a href="#fabrique-nuages">Fabrique à Nuages</a><a href="#pixel-empire">Pixel Empire</a><a href="#veiled-orbit">The Veiled Orbit</a>
+          <a href="#applications">À la une</a>
+          <a href="#mots-et-nombres">Mots et nombres</a>
+          <a href="#maths">Mathématiques</a>
+          <a href="#jeux">Jeux</a>
+          <a href="#en-production">En cours de production</a>
         </div>
       </div>
     </nav>
 
     <main id="applications">
       <section class="section-heading">
-        <p class="eyebrow">Onze créations à découvrir</p>
+        <p class="eyebrow">À la une</p>
         <h2>Pour les petits curieux<br>et les <em>grands joueurs.</em></h2>
       </section>
 
@@ -81,8 +116,169 @@
           <div class="project-copy"><p class="project-number">10 / Gestion</p><h3>Pixel<br>Empire</h3><p>Créer des jeux, équiper son studio et traverser les générations de consoles pour bâtir un empire du jeu vidéo.</p><a href="https://girianshiido.github.io/pixel-empire/" target="_blank" rel="noreferrer">Ouvrir le jeu <span>↗</span></a></div>
           <div class="shots"><img src="assets/pixel-empire-1.png" alt="Studio de Pixel Empire"><img src="assets/pixel-empire-2.png" alt="Améliorations de Pixel Empire"><img src="assets/pixel-empire-3.png" alt="Catalogue de Pixel Empire"></div>
         </article>
+      </section>
+      <section class="catalog-section" id="mots-et-nombres" aria-labelledby="mots-et-nombres-heading">
+        <h2 id="mots-et-nombres-heading">Langues et premiers apprentissages</h2>
+        <div class="catalog-grid">
+          <article class="catalog-card">
+            <p class="project-number">Anglais</p>
+            <h3>Draw the weather</h3>
+            <p>Six scènes animées autour d’une même école pour écouter et dire le temps qu’il fait en anglais.</p>
+            <a href="https://girianshiido.github.io/draw-the-weather/" target="_blank" rel="noreferrer">Ouvrir <span aria-hidden="true">↗</span><span class="sr-only"> Draw the weather</span></a>
+          </article>
+          <article class="catalog-card">
+            <p class="project-number">Orthographe</p>
+            <h3>J’apprends les mots de ma dictée</h3>
+            <p>Écouter les mots, découvrir leurs syllabes et remettre leurs lettres dans l’ordre.</p>
+            <a href="https://girianshiido.github.io/j-apprends-ma-dictee/" target="_blank" rel="noreferrer">Ouvrir <span aria-hidden="true">↗</span><span class="sr-only"> J’apprends les mots de ma dictée</span></a>
+          </article>
+          <article class="catalog-card">
+            <p class="project-number">Orthographe</p>
+            <h3>Apprendre son auto-dictée</h3>
+            <p>Écouter une dictée à son rythme et s’entraîner à l’écrire.</p>
+            <a href="https://girianshiido.github.io/apprendre-son-auto-dictee/" target="_blank" rel="noreferrer">Ouvrir <span aria-hidden="true">↗</span><span class="sr-only"> Apprendre son auto-dictée</span></a>
+          </article>
+          <article class="catalog-card">
+            <p class="project-number">Numération de 0 à 5</p>
+            <h3>L’Archipel des nombres</h3>
+            <p>Reconnaître de petites quantités, compter des coquillages et associer des lanternes à des collections.</p>
+            <a href="https://girianshiido.github.io/archipel-des-nombres/" target="_blank" rel="noreferrer">Ouvrir <span aria-hidden="true">↗</span><span class="sr-only"> L’Archipel des nombres</span></a>
+          </article>
+          <article class="catalog-card">
+            <p class="project-number">Anglais</p>
+            <h3>Boo! English</h3>
+            <p>Découvrir le vocabulaire d’Halloween en anglais à partir de cartes illustrées et sonores.</p>
+            <a href="https://girianshiido.github.io/halloween-english/" target="_blank" rel="noreferrer">Ouvrir <span aria-hidden="true">↗</span><span class="sr-only"> Boo! English</span></a>
+          </article>
+          <article class="catalog-card">
+            <p class="project-number">Calcul mental</p>
+            <h3>Le Jardin des additions</h3>
+            <p>Comprendre et mémoriser les additions jusqu’à 10 + 10 à l’aide de points et de tables interactives.</p>
+            <a href="https://girianshiido.github.io/jardin-des-additions/" target="_blank" rel="noreferrer">Ouvrir <span aria-hidden="true">↗</span><span class="sr-only"> Le Jardin des additions</span></a>
+          </article>
+        </div>
+      </section>
+
+      <section class="catalog-section" id="maths" aria-labelledby="maths-heading">
+        <h2 id="maths-heading">Mathématiques du lycée et du supérieur</h2>
+        <div class="catalog-grid">
+          <article class="catalog-card">
+            <p class="project-number">Transformée de Laplace · BTS</p>
+            <h3>Laplace Breaker</h3>
+            <p>Résoudre des équations différentielles du premier et du second ordre en manipulant les expressions pas à pas.</p>
+            <a href="https://girianshiido.github.io/laplace-breaker/" target="_blank" rel="noreferrer">Ouvrir <span aria-hidden="true">↗</span><span class="sr-only"> Laplace Breaker</span></a>
+          </article>
+          <article class="catalog-card">
+            <p class="project-number">Géométrie</p>
+            <h3>TRAME · L’atelier des géomètres</h3>
+            <p>Construire des figures sur une grille, à travers 315 défis et un atelier libre.</p>
+            <a href="https://girianshiido.github.io/trame/" target="_blank" rel="noreferrer">Ouvrir <span aria-hidden="true">↗</span><span class="sr-only"> TRAME · L’atelier des géomètres</span></a>
+          </article>
+          <article class="catalog-card">
+            <p class="project-number">Transformations numériques</p>
+            <h3>La Fabrique des nombres</h3>
+            <p>Construire une usine qui transforme les nombres à mesure qu’ils circulent.</p>
+            <a href="https://girianshiido.github.io/la-fabrique-des-nombres/" target="_blank" rel="noreferrer">Ouvrir <span aria-hidden="true">↗</span><span class="sr-only"> La Fabrique des nombres</span></a>
+          </article>
+          <article class="catalog-card">
+            <p class="project-number">Étude de signes</p>
+            <h3>Sign Strike</h3>
+            <p>Déterminer les valeurs critiques et le signe d’une expression pour défendre une cité numérique.</p>
+            <a href="https://girianshiido.github.io/sign-strike/" target="_blank" rel="noreferrer">Ouvrir <span aria-hidden="true">↗</span><span class="sr-only"> Sign Strike</span></a>
+          </article>
+          <article class="catalog-card">
+            <p class="project-number">Équations</p>
+            <h3>Equation Breaker</h3>
+            <p>Transformer directement les deux membres d’une équation pour isoler l’inconnue.</p>
+            <a href="https://girianshiido.github.io/equation-breaker/" target="_blank" rel="noreferrer">Ouvrir <span aria-hidden="true">↗</span><span class="sr-only"> Equation Breaker</span></a>
+          </article>
+          <article class="catalog-card">
+            <p class="project-number">Dérivation</p>
+            <h3>Tangent Strike</h3>
+            <p>Anticiper la pente d’une courbe et tirer un rayon dans la direction de sa tangente.</p>
+            <a href="https://girianshiido.github.io/tangent-strike/" target="_blank" rel="noreferrer">Ouvrir <span aria-hidden="true">↗</span><span class="sr-only"> Tangent Strike</span></a>
+          </article>
+          <article class="catalog-card">
+            <p class="project-number">Second degré</p>
+            <h3>Point d’impact</h3>
+            <p>Modifier les paramètres d’une parabole pour traverser des cibles et éviter les obstacles.</p>
+            <a href="https://girianshiido.github.io/point-impact/" target="_blank" rel="noreferrer">Ouvrir <span aria-hidden="true">↗</span><span class="sr-only"> Point d’impact</span></a>
+          </article>
+          <article class="catalog-card">
+            <p class="project-number">Trigonométrie</p>
+            <h3>Trigo Master</h3>
+            <p>Placer des points sur le cercle trigonométrique et s’entraîner aux angles et aux valeurs remarquables.</p>
+            <a href="https://girianshiido.github.io/trigo-master/" target="_blank" rel="noreferrer">Ouvrir <span aria-hidden="true">↗</span><span class="sr-only"> Trigo Master</span></a>
+          </article>
+          <article class="catalog-card">
+            <p class="project-number">Première STI2D</p>
+            <h3>Automatismes STI2D</h3>
+            <p>Travailler les automatismes en QCM projetés en classe ou en entraînement individuel.</p>
+            <a href="https://girianshiido.github.io/automatismes-sti2d/" target="_blank" rel="noreferrer">Ouvrir <span aria-hidden="true">↗</span><span class="sr-only"> Automatismes STI2D</span></a>
+          </article>
+          <article class="catalog-card">
+            <p class="project-number">Seconde</p>
+            <h3>Automatismes de seconde</h3>
+            <p>S’entraîner aux automatismes du programme en QCM projetés ou individuels.</p>
+            <a href="https://girianshiido.github.io/automatismes-seconde/" target="_blank" rel="noreferrer">Ouvrir <span aria-hidden="true">↗</span><span class="sr-only"> Automatismes de seconde</span></a>
+          </article>
+        </div>
+      </section>
+
+      <section class="catalog-section" id="jeux" aria-labelledby="jeux-heading">
+        <h2 id="jeux-heading">Stratégie, réflexion et jeux de rôle</h2>
+        <div class="catalog-grid">
+          <article class="catalog-card">
+            <p class="project-number">Jeu de rôle tactique</p>
+            <h3>Hollow Oath II</h3>
+            <p>Former un duo, définir ses ordres de combat et faire progresser ses héros au fil des affrontements.</p>
+            <a href="https://girianshiido.github.io/hollow-oath-2/" target="_blank" rel="noreferrer">Ouvrir <span aria-hidden="true">↗</span><span class="sr-only"> Hollow Oath II</span></a>
+          </article>
+          <article class="catalog-card">
+            <p class="project-number">Jeu de rôle · Dark fantasy</p>
+            <h3>Hollow Oath</h3>
+            <p>Choisir une classe et faire évoluer son personnage au fil des vagues d’ennemis et des gardiens.</p>
+            <a href="https://girianshiido.github.io/hollow-oath/" target="_blank" rel="noreferrer">Ouvrir <span aria-hidden="true">↗</span><span class="sr-only"> Hollow Oath</span></a>
+          </article>
+          <article class="catalog-card">
+            <p class="project-number">Défense</p>
+            <h3>Vector Siege</h3>
+            <p>Tenir la ligne face aux vagues adverses dans un jeu de défense.</p>
+            <a href="https://girianshiido.github.io/vector-siege/" target="_blank" rel="noreferrer">Ouvrir <span aria-hidden="true">↗</span><span class="sr-only"> Vector Siege</span></a>
+          </article>
+          <article class="catalog-card">
+            <p class="project-number">Stratégie</p>
+            <h3>Les Quatre Couronnes</h3>
+            <p>Affronter trois royaumes rivaux au fil d’une campagne de 25 cartes.</p>
+            <a href="https://girianshiido.github.io/les-quatre-couronnes/" target="_blank" rel="noreferrer">Ouvrir <span aria-hidden="true">↗</span><span class="sr-only"> Les Quatre Couronnes</span></a>
+          </article>
+          <article class="catalog-card">
+            <p class="project-number">Jeu incrémental</p>
+            <h3>Cosmo Pop</h3>
+            <p>Développer un atelier d’étoiles grâce aux améliorations débloquées au fil de la partie.</p>
+            <a href="https://girianshiido.github.io/cosmo-pop/" target="_blank" rel="noreferrer">Ouvrir <span aria-hidden="true">↗</span><span class="sr-only"> Cosmo Pop</span></a>
+          </article>
+          <article class="catalog-card">
+            <p class="project-number">Mahjong solitaire</p>
+            <h3>Jardin de Jade</h3>
+            <p>Résoudre des agencements de tuiles dans quinze jardins, puis relever les défis du parcours expert.</p>
+            <a href="https://girianshiido.github.io/jardin-de-jade/" target="_blank" rel="noreferrer">Ouvrir <span aria-hidden="true">↗</span><span class="sr-only"> Jardin de Jade</span></a>
+          </article>
+        </div>
+      </section>
+
+      <section class="catalog-section" id="en-production" aria-labelledby="en-production-heading">
+        <h2 id="en-production-heading">En cours de production</h2>
+        <div class="catalog-grid">
+          <article class="catalog-card">
+            <p class="project-number">Jeu de rôle narratif</p>
+            <h3>The Glass Below</h3>
+            <p>À Greyhaven, les habitants perdent la mémoire. Kael enquête sur une verrerie abandonnée dans ce jeu de rôle en anglais, entre exploration en 3D et combats en 2D.</p>
+            <p class="production-status"><span aria-hidden="true"></span> En cours de production</p>
+          </article>
+        </div>
         <article class="project project--veiled" id="veiled-orbit">
-          <div class="project-copy"><p class="project-number">11 / JRPG science-fantasy</p><h3>The Veiled<br>Orbit</h3><p>Un JRPG de science-fantasy mêlant exploration, combats tactiques et mondes voilés. Le jeu est encore en cours de production.</p><p class="production-status"><span aria-hidden="true"></span> En cours de production</p></div>
+          <div class="project-copy"><p class="project-number">JRPG science-fantasy</p><h3>The Veiled<br>Orbit</h3><p>Un JRPG de science-fantasy mêlant exploration, combats tactiques et mondes voilés.</p><p class="production-status"><span aria-hidden="true"></span> En cours de production</p></div>
           <div class="shots"><img src="assets/veiled-orbit-1.png?v=2" alt="Écran-titre de The Veiled Orbit"><img src="assets/veiled-orbit-2.png?v=2" alt="Exploration de Vesper Crossing dans The Veiled Orbit"><img src="assets/veiled-orbit-3.png?v=2" alt="Combat dans The Veiled Orbit"></div>
         </article>
       </section>
