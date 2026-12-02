@@ -1,0 +1,23 @@
+.portfolio-catalog { max-width: 1540px; margin: auto; padding: 0 clamp(1rem, 5vw, 5rem); }
+.portfolio-category { padding: clamp(2.5rem, 5vw, 5rem) 0; scroll-margin-top: 85px; }
+.portfolio-category + .portfolio-category { border-top: 1px solid var(--line); }
+.portfolio-category h2 { font: 700 clamp(2.15rem, 4vw, 4.1rem)/1 var(--serif); letter-spacing: -.055em; margin: 0 0 1.5rem; }
+.portfolio-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 340px), 1fr)); gap: 1.15rem; }
+.portfolio-card { display: flex; flex-direction: column; align-items: flex-start; padding: clamp(.85rem, 1.8vw, 1.35rem); background: white; border: 1px solid var(--line); border-radius: 1.1rem; }
+.portfolio-card h3 { font: 700 1.7rem/1.05 var(--serif); letter-spacing: -.035em; margin: 0; }
+.portfolio-card .project-number { color: #94412f; margin-bottom: .65rem; }
+.portfolio-card h3 + p { color: #4e4f5e; line-height: 1.55; margin: .75rem 0 1rem; }
+.portfolio-gallery { width: 100%; margin-top: auto; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: .65rem; }
+.portfolio-gallery figure { margin: 0; min-width: 0; }
+.portfolio-gallery button { display: block; width: 100%; background: #edeaf0; padding: 0; overflow: hidden; border: 1px solid var(--line); border-radius: .55rem; cursor: zoom-in; }
+.portfolio-gallery img { width: 100%; aspect-ratio: 11 / 8; display: block; object-fit: contain; }
+.portfolio-gallery figcaption { color: #4e4f5e; font-size: .75rem; line-height: 1.35; margin-top: .35rem; }
+.portfolio-launch { font-weight: 800; color: inherit; margin-top: 1rem; text-underline-offset: .22em; }
+.portfolio-card .production-status { margin-top: 1rem !important; margin-bottom: 0; }
+.gallery-dialog { border: 0; border-radius: 1rem; width: min(94vw, 1100px); padding: 1rem; color: var(--ink); }
+.gallery-dialog::backdrop { background: rgb(17 17 34 / 85%); }
+.gallery-dialog figure { margin: 0; }
+.gallery-dialog img { display: block; width: 100%; max-height: 76dvh; object-fit: contain; background: #f3f1f5; }
+.gallery-dialog figcaption { margin-top: .7rem; }
+.gallery-dialog form { display: flex; justify-content: flex-end; margin-bottom: .7rem; }
+.gallery-dialog button { font: inherit; padding: .35rem .7rem; cursor: pointer; }
