@@ -1,0 +1,60 @@
+<!doctype html>
+<html lang="fr">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#f4f3fc">
+  <meta name="description" content="Six scènes animées pour apprendre à dire le temps qu’il fait en anglais.">
+  <title>Draw the weather</title>
+  <link rel="icon" href="assets/weather.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="style.css">
+  <script type="module" src="app.js"></script>
+</head>
+<body>
+  <main class="app">
+    <header class="masthead">
+      <img class="brand-icon" src="assets/weather.svg" alt="" width="58" height="58">
+      <h1 lang="en">Draw the weather</h1>
+    </header>
+
+    <section class="card" data-weather="sunny" aria-label="Scène météo">
+      <div class="scene">
+        <img class="landscape" src="assets/school.webp" width="1440" height="960" alt="">
+        <img class="landscape winter" src="assets/school-winter.webp" width="1440" height="960" alt="" decoding="async">
+        <div class="atmosphere"></div>
+        <canvas aria-hidden="true"></canvas>
+      </div>
+
+      <div class="controls">
+        <button class="arrow" id="previous" type="button" aria-label="Météo précédente">
+          <svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="m15 6-6 6 6 6"/></svg>
+        </button>
+        <div class="lesson">
+          <p class="phrase" lang="en" aria-live="polite" aria-atomic="true">Today it is <mark id="weather-word">sunny</mark>.</p>
+          <button class="listen" id="listen" type="button">
+            <svg viewBox="0 0 24 24" fill="none" aria-hidden="true">
+              <path d="M11 5 6 9H3v6h3l5 4V5ZM15 9a4 4 0 0 1 0 6m3-9a8 8 0 0 1 0 12"/>
+            </svg>
+            <span>Écouter</span>
+          </button>
+          <p class="audio-status" id="audio-status" role="status" hidden></p>
+        </div>
+        <button class="arrow" id="next" type="button" aria-label="Météo suivante">
+          <svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="m9 6 6 6-6 6"/></svg>
+        </button>
+      </div>
+    </section>
+
+    <nav class="pagination" aria-label="Choisir la météo">
+      <button type="button" lang="en" aria-label="Sunny" aria-current="true"></button>
+      <button type="button" lang="en" aria-label="Windy"></button>
+      <button type="button" lang="en" aria-label="Cloudy"></button>
+      <button type="button" lang="en" aria-label="Raining"></button>
+      <button type="button" lang="en" aria-label="Snowing"></button>
+      <button type="button" lang="en" aria-label="Stormy"></button>
+    </nav>
+
+    <audio id="voice" src="assets/audio/sunny.mp3" preload="auto"></audio>
+  </main>
+</body>
+</html>

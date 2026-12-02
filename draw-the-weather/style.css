@@ -1,0 +1,274 @@
+@font-face {
+  font-family: DM Sans;
+  src: url("assets/dm-sans.woff2") format("woff2");
+  font-weight: 400 800;
+  font-display: swap;
+}
+
+@font-face {
+  font-family: DM Serif Display;
+  src: url("assets/dm-serif-display.woff2") format("woff2");
+  font-display: swap;
+}
+
+:root {
+  color-scheme: light;
+  font-family: "DM Sans", system-ui, sans-serif;
+  color: #25233c;
+  background: #f4f3fc;
+  font-synthesis: none;
+  --ink: #25233c;
+  --purple: #514085;
+  --border: #e4dff2;
+}
+
+*, *::before, *::after { box-sizing: border-box; }
+
+body {
+  min-height: 100vh;
+  min-height: 100svh;
+  margin: 0;
+  background:
+    radial-gradient(ellipse at 68% 0%, #fff8f1 0%, transparent 58%),
+    radial-gradient(ellipse at 8% 87%, #eae8fa 0%, transparent 60%),
+    #f4f3fc;
+}
+
+button { font: inherit; }
+
+button:focus-visible {
+  outline: 3px solid #7356bd;
+  outline-offset: 3px;
+}
+
+.app {
+  width: min(100% - 3rem, 55rem);
+  margin-inline: auto;
+  padding-block: clamp(1.7rem, 5vh, 3.1rem) 1rem;
+}
+
+.masthead {
+  display: flex;
+  align-items: center;
+  gap: .9rem;
+  margin: 0 0 1.15rem .15rem;
+}
+
+.brand-icon { flex: 0 0 auto; }
+
+h1 {
+  margin: 0;
+  font-family: "DM Serif Display", Georgia, serif;
+  font-size: clamp(2.15rem, 5vw, 3.2rem);
+  font-weight: 400;
+  line-height: 1;
+  letter-spacing: -.038em;
+}
+
+.card {
+  --marker-bg: #ffdf92;
+  --marker-ink: #4a2d0b;
+  padding: .65rem;
+  border: 1px solid #e8e2f0;
+  border-radius: 2rem;
+  background: #fffefa;
+  box-shadow: 0 20px 55px -22px #54488050, 0 5px 16px -10px #54488040;
+}
+
+.scene {
+  position: relative;
+  aspect-ratio: 2 / 1;
+  isolation: isolate;
+  overflow: hidden;
+  border-radius: 1.45rem;
+  background: #a3d8ef;
+  touch-action: pan-y;
+}
+
+.landscape, .atmosphere, canvas {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+}
+
+.landscape {
+  object-fit: cover;
+  object-position: 50% 63%;
+  transition: filter .35s ease, opacity .28s ease;
+}
+
+.landscape.winter { opacity: 0; }
+
+.atmosphere {
+  background: var(--sky, transparent);
+  opacity: .8;
+}
+
+canvas { display: block; }
+
+[data-weather="sunny"] {
+  --sky: radial-gradient(ellipse at 20% 5%, #fff1ad59, transparent 48%);
+}
+
+[data-weather="windy"] {
+  --marker-bg: #ccf0dc;
+  --marker-ink: #16482e;
+}
+
+[data-weather="cloudy"] {
+  --marker-bg: #e5e6f5;
+  --marker-ink: #34365e;
+  --sky: linear-gradient(#d3d9ee5e, transparent 76%);
+}
+[data-weather="cloudy"] .landscape { filter: saturate(.66) brightness(.98); }
+
+[data-weather="raining"] {
+  --marker-bg: #cfebfd;
+  --marker-ink: #163f5e;
+  --sky: linear-gradient(#415d8580, #9fb6ce22 78%);
+}
+[data-weather="raining"] .landscape { filter: saturate(.72) brightness(.76); }
+
+[data-weather="snowing"] {
+  --marker-bg: #daf2f2;
+  --marker-ink: #214750;
+  --sky: linear-gradient(#e0f0f89c, #e2f4ff11 80%);
+}
+[data-weather="snowing"] .landscape.winter { opacity: 1; }
+
+[data-weather="stormy"] {
+  --marker-bg: #ebdcff;
+  --marker-ink: #412555;
+  --sky: linear-gradient(#2d2448bf, #29284546 80%);
+}
+[data-weather="stormy"] .landscape { filter: saturate(.56) brightness(.55); }
+
+.controls {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  align-items: center;
+  gap: clamp(.5rem, 2.4vw, 1.5rem);
+  padding: clamp(1rem, 3.4vw, 1.65rem) clamp(.25rem, 3vw, 1.4rem) 1rem;
+}
+
+.lesson { text-align: center; }
+
+.phrase {
+  margin: 0 0 1rem;
+  font-size: clamp(1.75rem, 5vw, 3.25rem);
+  font-weight: 770;
+  letter-spacing: -.055em;
+  line-height: 1.37;
+  text-wrap: balance;
+}
+
+mark {
+  padding: .015em .2em .06em .17em;
+  border-radius: .24em;
+  background: var(--marker-bg);
+  color: var(--marker-ink);
+  white-space: nowrap;
+  box-decoration-break: clone;
+}
+
+button svg {
+  width: 1.35rem;
+  height: 1.35rem;
+  stroke: currentColor;
+  stroke-width: 1.9;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.arrow, .listen {
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border: 1px solid var(--border);
+  color: var(--purple);
+  background: #f6f3fd;
+  transition: background .16s ease, border-color .16s ease, transform .16s ease;
+  -webkit-tap-highlight-color: transparent;
+}
+
+.arrow {
+  width: clamp(2.75rem, 6vw, 3.35rem);
+  aspect-ratio: 1;
+  border-radius: 50%;
+}
+
+.arrow svg { width: 1.4rem; height: 1.4rem; }
+
+.listen {
+  min-height: 2.8rem;
+  gap: .55rem;
+  padding: .45rem .95rem;
+  border-radius: 999px;
+  font-weight: 700;
+}
+
+.listen[data-playing] {
+  background: #eae3fb;
+  border-color: #cbbbe9;
+}
+
+@media (hover: hover) {
+  .arrow:hover, .listen:hover { background: #ebe4fc; border-color: #d3c5ed; }
+}
+
+.arrow:active, .listen:active { transform: scale(.94); }
+
+.audio-status { margin: .55rem 0 0; color: #742949; }
+
+.pagination {
+  display: flex;
+  justify-content: center;
+  gap: .08rem;
+  padding-top: .35rem;
+}
+
+.pagination button {
+  display: grid;
+  place-items: center;
+  width: 2.55rem;
+  height: 2.75rem;
+  padding: 0;
+  border: 0;
+  border-radius: 999px;
+  background: transparent;
+  cursor: pointer;
+}
+
+.pagination button::before {
+  content: "";
+  width: .5rem;
+  height: .5rem;
+  border-radius: 999px;
+  background: #b6aad2;
+  transition: width .16s ease, background .16s ease;
+}
+
+.pagination button[aria-current]::before { width: 1.35rem; background: #6951a5; }
+.pagination button:hover::before { background: #8269b7; }
+
+@media (max-width: 600px) {
+  .app { width: min(100% - 1.4rem, 55rem); }
+  .masthead { gap: .63rem; margin-bottom: .95rem; }
+  .brand-icon { width: 2.8rem; height: 2.8rem; }
+  .card { padding: .44rem; border-radius: 1.45rem; }
+  .scene { aspect-ratio: 3 / 2; border-radius: 1.07rem; }
+  .controls { gap: .45rem .32rem; padding-inline: .48rem; }
+  .lesson { display: contents; }
+  .phrase { grid-area: 1 / 1 / 2 / -1; margin-bottom: .3rem; text-wrap: initial; }
+  .listen { grid-area: 2 / 2; justify-self: center; }
+  #previous { grid-area: 2 / 1; }
+  #next { grid-area: 2 / 3; }
+  .audio-status { grid-area: 3 / 1 / 4 / -1; text-align: center; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { transition: none !important; }
+}
