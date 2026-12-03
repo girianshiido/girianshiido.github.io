@@ -30,7 +30,12 @@ sup{font-size:.64em}
 .cover-label span{width:7px;height:7px;border-radius:50%;background:#dfeba9}
 .cover-label sup{margin-inline:-6px -4px;position:relative;top:-.28em}
 .cover-title{font:400 clamp(3.2rem,6.45vw,5.75rem)/.97 var(--s);letter-spacing:-.035em;margin-top:12px}
-.cover-title span{color:#d8e69f}
+.tense-selector{display:block;width:100%;padding:0;border:0;background:none;color:inherit;text-align:left;touch-action:pan-y;user-select:none}
+.tense-selector:focus-visible{outline-color:#e1edad}
+.tense-dot{color:#d8e69f}
+.tense-chevron{display:none;width:.16em;height:.16em;margin-left:.14em;vertical-align:.19em;border-right:2px solid #d8e69f;border-top:2px solid #d8e69f;transform:rotate(45deg)}
+.tense-selector:not(:disabled) .tense-chevron{display:inline-block}
+.tense-selector[data-tense="futur"] .tense-chevron{transform:rotate(-135deg)}
 .portrait{position:relative;display:grid;place-items:center;width:min(100%,324px);aspect-ratio:1;margin:auto;flex-shrink:0}
 .portrait img{width:76%;height:auto;aspect-ratio:1;object-fit:cover;border-radius:50%;border:5px solid #e7e5b7;box-shadow:0 12px 30px #102e24a6;transform:rotate(-5deg);transition:transform .28s ease}
 .portrait img:hover{transform:rotate(0)}
@@ -45,8 +50,8 @@ sup{font-size:.64em}
 .cover-profile{display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;column-gap:12px;padding-top:10px;border-top:1px solid #d6e5bb52}
 .profile-identity{display:inline-flex;align-items:center;gap:7px;min-width:0}
 .profile-name{overflow-wrap:anywhere;min-width:0;font-weight:800;color:#f8fae8}
-.profile-level{display:inline-flex;align-items:center;gap:3px;flex:none;color:#f8dfa3;font-size:.81em;font-weight:850;font-variant-numeric:tabular-nums;line-height:1}
-.profile-level::before{content:"";width:.9em;height:.9em;background:currentColor;clip-path:polygon(50% 0,64% 34%,100% 38%,72% 61%,81% 100%,50% 79%,19% 100%,28% 61%,0 38%,36% 34%)}
+.profile-level{display:inline-flex;align-items:center;gap:2px;flex:none;color:#f8dfa3;line-height:1}
+.earned-star{width:.68em;height:.68em;background:currentColor;clip-path:polygon(50% 0,64% 34%,100% 38%,72% 61%,81% 100%,50% 79%,19% 100%,28% 61%,0 38%,36% 34%)}
 .cover-profile button,.text-button{border:0;background:none;text-underline-offset:.2em;text-decoration:underline;padding:10px 0;font-weight:700;font-size:.87rem}
 .cover-profile button{color:#ecf0d7}
 .cover-profile button:focus-visible{outline-color:#e1edad}
@@ -57,6 +62,12 @@ h1,h2{font:400 clamp(2.35rem,4.55vw,3.8rem)/1.07 var(--s);letter-spacing:-.035em
 h1:focus{outline:none}
 .hint{color:var(--muted);margin-top:11px;font-size:1.045rem}
 .profile-form{margin-top:23px}
+.player-tools{margin-top:18px;border-top:1px solid var(--line);padding-top:8px}
+.player-list:not(:empty),.player-actions{display:flex;align-items:center;flex-wrap:wrap;gap:8px 14px}
+.player-list:not(:empty){padding:6px 0}
+.player-list button{display:inline-flex;align-items:center;gap:8px;max-width:100%;min-height:44px;padding:4px 10px;border:1px solid #d6ddcd;border-radius:10px;background:#f7f8ee;overflow-wrap:anywhere}
+.player-list img{width:26px;height:26px;border-radius:7px;flex:none}
+.reset-player{color:#843e32}
 .field-label{display:block;color:var(--green);font-weight:800;font-size:.95rem;margin-bottom:7px}
 #first-name{display:block;width:100%;padding:10px 14px;min-height:47px;border:1px solid #d3d9c9;border-radius:12px;background:#fafbf3;color:var(--ink)}
 #first-name::placeholder{color:#65776b}
@@ -110,6 +121,7 @@ h1:focus{outline:none}
 .ending-input::placeholder{color:#536b58}
 .ending-input:focus{border-style:solid}
 .answer-options:not(:empty){display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:8px;margin-top:13px}
+.answer-options.six:not(:empty){grid-template-columns:repeat(6,minmax(0,1fr))}
 .ending-choice{font:400 1.45rem var(--s);min-height:49px;border:1px solid #d7ddc9;background:#f8f8ee;border-radius:12px;padding:5px 0}
 .ending-choice:hover:not(:disabled){background:#eff1db}
 .ending-choice[aria-pressed=true]{background:#e1edbc;border-color:#558063;box-shadow:inset 0 0 0 1px #558063}
@@ -172,6 +184,7 @@ dialog p{margin-top:12px;color:var(--muted)}
   .sentence-card{padding:13px 13px 16px}
   .sentence{font-size:clamp(1.55rem,6vw,2rem)}
   .answer-options:not(:empty){gap:5px}
+  .answer-options.six:not(:empty){grid-template-columns:repeat(3,minmax(0,1fr))}
   .game-actions .primary,.profile-form .primary{width:100%}
   .footer{font-size:.78rem;flex-wrap:wrap;gap:4px}
 }

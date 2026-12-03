@@ -4,7 +4,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="theme-color" content="#f5f3ea">
-  <meta name="description" content="Un jeu de dix questions pour apprendre à conjuguer les verbes du premier groupe au présent, avec ou sans aide.">
+  <meta name="description" content="Un jeu de dix questions pour apprendre à conjuguer les verbes du premier groupe au présent et au futur, avec ou sans aide.">
   <meta name="apple-mobile-web-app-title" content="Conjugaison">
   <link rel="icon" href="assets/icone-192.png">
   <link rel="apple-touch-icon" href="assets/icone-180.png">
@@ -25,23 +25,23 @@
   </header>
 
   <main class="wrap layout" id="main">
-    <aside class="cover" aria-label="Présent du premier groupe">
+    <aside class="cover" aria-label="Conjugaison des verbes du premier groupe">
       <div class="cover-copy">
         <p class="cover-label"><span></span> Les verbes du 1<sup>er</sup> groupe</p>
-        <p class="cover-title">Le présent<span>.</span></p>
+        <button class="cover-title tense-selector" id="tense-selector" type="button" disabled><span id="tense-name">Le présent</span><span class="tense-dot">.</span><span class="tense-chevron" aria-hidden="true"></span></button>
       </div>
       <div class="portrait" aria-hidden="true">
         <span class="star star-a">✦</span><span class="star star-b">✧</span><span class="star star-c">✦</span>
         <span class="orbit"></span>
         <img id="portrait" src="assets/renard.webp" alt="" width="320" height="320">
-        <span class="portrait-chip chip-a">-e</span><span class="portrait-chip chip-b">-ons</span>
+        <span class="portrait-chip chip-a" id="tense-chip">-e</span><span class="portrait-chip chip-b">-ons</span>
       </div>
       <div class="cover-profile" id="cover-profile" hidden>
         <span class="profile-identity">
           <span class="profile-name" id="profile-name"></span>
           <span class="profile-level" id="profile-level" role="img"></span>
         </span>
-        <button type="button" id="edit-profile">Modifier le profil</button>
+        <button type="button" id="edit-profile">Joueurs</button>
       </div>
     </aside>
 
@@ -55,7 +55,7 @@
   </main>
 
   <footer class="wrap footer">
-    <span>Présent de l’indicatif · Verbes du 1<sup>er</sup> groupe</span>
+    <span><span id="footer-tense">Présent de l’indicatif</span> · Verbes du 1<sup>er</sup> groupe</span>
     <button class="text-button" type="button" id="show-rules">Règles du jeu</button>
     <span id="pwa-status" role="status"></span>
   </footer>
@@ -71,12 +71,13 @@
   <dialog id="rules-dialog" aria-labelledby="rules-title">
     <h2 id="rules-title">Règles du jeu</h2>
     <p>Chaque partie comporte dix phrases. Avec aide, choisis la terminaison. Sans aide, écris-la.</p>
-    <p>L’étoile près de ton prénom indique ton niveau. Un score de 10/10 te fait passer au niveau suivant. Les deux modes partagent la même progression.</p>
+    <p>Un score de 10/10 rapporte une étoile quand tu réussis un niveau pour la première fois. Les modes avec et sans aide partagent la même progression.</p>
     <ol class="rules-list">
       <li><strong>Niveau 1</strong> · Un pronom et un verbe, comme « Il chante. »</li>
       <li><strong>Niveau 2</strong> · Des pronoms ou des groupes sujets simples, avec quelques compléments directs.</li>
       <li><strong>Niveau 3</strong> · Des sujets comme « Toi et ta sœur » et des phrases qui combinent plusieurs compléments.</li>
     </ol>
+    <p>À trois étoiles, fais glisser « Le présent » vers la gauche ou touche le titre pour passer au futur. Trois niveaux de futur te permettent de gagner les trois étoiles suivantes. Tu peux revenir au présent à tout moment.</p>
     <form method="dialog" class="dialog-actions">
       <button class="primary">Fermer</button>
     </form>
@@ -93,6 +94,14 @@
       </fieldset>
       <div class="form-actions"><button class="primary" type="submit">Continuer</button></div>
     </form>
+    <div class="player-tools" id="player-tools" hidden>
+      <div class="player-list" id="player-list" aria-label="Autres joueurs"></div>
+      <div class="player-actions">
+        <button class="text-button" type="button" id="new-player">Ajouter un joueur</button>
+        <button class="text-button reset-player" type="button" id="reset-player">Effacer la partie</button>
+        <button class="text-button" type="button" id="cancel-profile">Retour au jeu</button>
+      </div>
+    </div>
   </template>
   <template id="home-template">
     <h1 id="screen-title" tabindex="-1">À toi de jouer, <span id="greeting"></span> !</h1>

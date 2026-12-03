@@ -132,6 +132,6 @@ if ('serviceWorker' in navigator) {
     update.textContent = 'Installation…';
     status.textContent = 'Téléchargement de la mise à jour…';
     waiting.postMessage('APPLY_UPDATE');
-    updateTimeout = setTimeout(updateFailed, 45_000);
+    updateTimeout = setTimeout(updateFailed, 90_000);
   });
 }

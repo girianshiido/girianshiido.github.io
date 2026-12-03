@@ -1,5 +1,6 @@
 import {ask} from './dialogue.js';
 import {openSound, playPhrase, prepareSound, stopSound} from './son.js';
+import {createPlayer, currentPlayer, levelFor, levelsPerTense, listPlayers, resetPlayer, scoreRound, selectPlayer, updatePlayer} from './joueurs.js';
 
 const $ = selector => document.querySelector(selector);
 const avatarOptions = [
@@ -7,10 +8,11 @@ const avatarOptions = [
   ['panda', 'Panda'], ['ecureuil', 'Écureuil'], ['herisson', 'Hérisson'],
   ['ours', 'Ours'], ['grenouille', 'Grenouille'], ['cavalier', 'Cavalier King Charles'],
 ];
-const storageKey = 'conjugaison-profil-v1';
 const soundKey = 'conjugaison-son-v1';
-const maxLevel = 3;
-const endings = ['e', 'es', 'ons', 'ez', 'ent'];
+const endings = {
+  present: ['e', 'es', 'ons', 'ez', 'ent'],
+  futur: ['ai', 'as', 'a', 'ons', 'ez', 'ont'],
+};
 const persons = [
   'première personne du singulier', 'deuxième personne du singulier',
   'troisième personne du singulier', 'première personne du pluriel',
@@ -21,10 +23,21 @@ const speaker = speakerStart + '<path d="M16 9a4 4 0 0 1 0 6m2.8-8.5a7.5 7.5 0 0
 const mutedSpeaker = speakerStart + '<path d="m16 10 5 5m0-5-5 5"/></svg>';
 const screen = $('#screen');
 const avatarImage = $('#portrait');
-const corpus = fetch('./niveaux.json').then(response => {
-  if (!response.ok) throw new Error('Le recueil de phrases est indisponible.');
-  return response.json();
-}).catch(() => null);
+const tenseSelector = $('#tense-selector');
+const corpora = new Map();
+
+function corpusFor(tense) {
+  if (!corpora.has(tense)) {
+    corpora.set(tense, fetch('./niveaux-' + tense + '.json').then(response => {
+      if (!response.ok) throw new Error('Le recueil de phrases est indisponible.');
+      return response.json();
+    }).catch(() => {
+      corpora.delete(tense);
+      return null;
+    }));
+  }
+  return corpora.get(tense);
+}
 
 function read(key) {
   try { return JSON.parse(localStorage.getItem(key)); } catch { return null; }
@@ -32,14 +45,7 @@ function read(key) {
 function save(key, value) {
   try { localStorage.setItem(key, JSON.stringify(value)); } catch {}
 }
-function levelOf(record) {
-  const level = record?.level;
-  return Number.isInteger(level) && level >= 1 && level <= maxLevel ? level : 1;
-}
-
-let profile = read(storageKey);
-if (!profile?.name || !avatarOptions.some(([id]) => id === profile.avatar)) profile = null;
-if (profile) profile.level = levelOf(profile);
+let profile = currentPlayer();
 let muted = read(soundKey) === true;
 let game = null;
 let lastRound = [];
@@ -57,11 +63,21 @@ function syncProfile() {
   $('#cover-profile').hidden = !profile;
   if (profile) {
     $('#profile-name').textContent = profile.name;
-    const star = $('#profile-level');
-    star.textContent = profile.level;
-    star.setAttribute('aria-label', 'Niveau ' + profile.level);
+    const stars = $('#profile-level');
+    stars.hidden = profile.stars === 0;
+    stars.replaceChildren(...Array.from({length: profile.stars}, () => makeSpan('earned-star', '')));
+    stars.setAttribute('aria-label', profile.stars + (profile.stars === 1 ? ' étoile' : ' étoiles'));
     showAvatar(profile.avatar);
   }
+  const future = profile?.tense === 'futur';
+  const switchable = profile?.stars >= levelsPerTense;
+  const title = future ? 'Le futur' : 'Le présent';
+  tenseSelector.disabled = !switchable;
+  tenseSelector.dataset.tense = future ? 'futur' : 'present';
+  tenseSelector.setAttribute('aria-label', switchable ? title + (future ? ' · Revenir au présent' : ' · Passer au futur') : title);
+  $('#tense-name').textContent = title;
+  $('#tense-chip').textContent = future ? '-ai' : '-e';
+  $('#footer-tense').textContent = future ? 'Futur simple de l’indicatif' : 'Présent de l’indicatif';
 }
 
 function syncSound() {
@@ -84,10 +100,14 @@ $('#sound').addEventListener('click', () => {
   }
 });
 
-function showProfile() {
+function showProfile(creating = !profile) {
   setScreen('profile', Boolean(profile));
+  const active = profile;
+  const edited = creating ? null : active;
+  $('#screen-title').textContent = creating ? 'Crée ton profil' : 'Ton profil';
   const field = $('#first-name');
-  field.value = profile?.name ?? '';
+  field.value = edited?.name ?? '';
+  showAvatar(edited?.avatar ?? 'renard');
   const grid = $('#avatar-grid');
   for (const [id, label] of avatarOptions) {
     const option = document.createElement('label');
@@ -97,7 +117,7 @@ function showProfile() {
     radio.type = 'radio';
     radio.name = 'avatar';
     radio.value = id;
-    radio.checked = id === (profile?.avatar ?? 'renard');
+    radio.checked = id === (edited?.avatar ?? 'renard');
     radio.setAttribute('aria-label', label);
     const portrait = document.createElement('img');
     portrait.src = 'assets/' + id + '.webp';
@@ -118,16 +138,51 @@ function showProfile() {
       field.reportValidity();
       return;
     }
-    profile = {...profile, name, avatar: data.get('avatar'), level: levelOf(profile)};
-    save(storageKey, profile);
+    const avatar = data.get('avatar');
+    profile = creating ? createPlayer(name, avatar) : updatePlayer(edited.id, player => ({...player, name, avatar}));
     syncProfile();
     showHome();
   });
+
+  if (active) {
+    $('#player-tools').hidden = false;
+    $('#new-player').hidden = creating;
+    $('#reset-player').hidden = creating;
+    $('#new-player').addEventListener('click', () => showProfile(true));
+    $('#cancel-profile').addEventListener('click', showHome);
+    $('#reset-player').addEventListener('click', () => eraseProgress(active));
+    for (const other of listPlayers().filter(player => player.id !== active.id)) {
+      const option = document.createElement('button');
+      option.type = 'button';
+      const portrait = document.createElement('img');
+      portrait.src = 'assets/' + other.avatar + '.webp';
+      portrait.alt = '';
+      option.append(portrait, other.name);
+      option.addEventListener('click', () => {
+        profile = selectPlayer(other.id);
+        lastRound = [];
+        showHome();
+      });
+      $('#player-list').append(option);
+    }
+  }
+}
+
+async function eraseProgress(player) {
+  if (!await ask({
+    title: 'Effacer la partie ?',
+    description: 'Les étoiles et les scores de ' + player.name + ' seront effacés. Son prénom et son avatar seront conservés.',
+    accept: 'Effacer',
+  })) return;
+  profile = updatePlayer(player.id, resetPlayer);
+  lastRound = [];
+  showHome();
 }
 
 function showHome(focus = true) {
   game = null;
   stopSound();
+  syncProfile();
   setScreen('home', focus);
   $('#greeting').textContent = profile.name;
   const best = [];
@@ -156,20 +211,24 @@ function drawRound(questions, level) {
   const usedVerbs = new Set();
   const candidates = shuffle(questions.filter(question => !lastRound.includes(question.text)));
   const people = [0, 1, 2, 3, 4, 5];
-  const extraPeople = shuffle(people).slice(0, 4);
+  const extraPeople = shuffle(people).slice(0, level === 2 ? 3 : 4);
   const objects = level === 2 ? new Set([5, ...shuffle([0, 1, 3, 4]).slice(0, 2)]) : new Set();
   const hasObject = question => question.tail !== '.';
-  const nominal = question => !/^(?:J[’e]|Tu|Il|Elle|Nous|Vous|Ils|Elles)$/i.test(question.subject);
+  const on = question => question.subject.toLowerCase() === 'on';
+  const nominal = question => !/^(?:J[’e]|Tu|Il|Elle|On|Nous|Vous|Ils|Elles)$/i.test(question.subject);
   const draw = (person, fit = () => true) => {
     const question = candidates.find(item => item.person === person && !usedVerbs.has(item.verb) && fit(item));
     selected.push(question);
     usedVerbs.add(question.verb);
   };
+  if (level === 2) draw(2, item => on(item) && !hasObject(item));
   for (const person of people) {
     if (level === 2) {
       draw(person, item => hasObject(item) === objects.has(person) && ((person !== 2 && person !== 5) || nominal(item)));
     } else if (level === 3 && person >= 3) {
       draw(person, item => item.subject.includes(' et '));
+    } else if (person === 2) {
+      draw(person, on);
     } else {
       draw(person);
     }
@@ -186,19 +245,25 @@ async function start(mode, button) {
   const siblings = screen.querySelectorAll('[data-mode], #replay, #change-mode');
   for (const entry of siblings) entry.disabled = true;
   if (!muted) openSound();
-  const level = profile.level;
-  const banks = await corpus;
+  profile = listPlayers().find(player => player.id === profile.id) ?? profile;
+  const {tense, id, revision} = profile;
+  const level = levelFor(profile, tense);
+  const banks = await corpusFor(tense);
   if (!button.isConnected) return;
   const questions = banks?.[level];
   if (!questions) {
+    for (const entry of siblings) entry.disabled = false;
+    if ($('#bank-error')) return;
     const status = document.createElement('p');
+    status.id = 'bank-error';
     status.setAttribute('role', 'alert');
     status.className = 'hint';
     status.textContent = 'Les phrases sont indisponibles. Recharge le jeu lorsque la connexion est rétablie.';
     button.parentElement.after(status);
     return;
   }
-  game = {mode, level, questions: drawRound(questions, level), answers: [], busy: false};
+  $('#bank-error')?.remove();
+  game = {mode, level, tense, playerId: id, revision, questions: drawRound(questions, level), answers: [], busy: false};
   showQuestion();
 }
 
@@ -240,7 +305,8 @@ function showQuestion() {
 
   const sentence = $('#sentence');
   const verb = makeSpan('verb-part', '');
-  const stem = document.createTextNode(stemForEnding(question.verb, ''));
+  const displayStem = ending => round.tense === 'futur' ? question.stem : stemForEnding(question.verb, ending);
+  const stem = document.createTextNode(displayStem(''));
   sentence.append(question.prefix + question.subject + (question.elision ? '' : ' '), verb, question.tail);
 
   const choices = [];
@@ -251,14 +317,15 @@ function showQuestion() {
 
   function chooseEnding(ending) {
     chosen = ending;
-    stem.data = stemForEnding(question.verb, ending);
+    stem.data = displayStem(ending);
     validate.disabled = !ending;
   }
 
   if (assisted) {
     $('#options').setAttribute('role', 'group');
     $('#options').setAttribute('aria-label', 'Terminaisons proposées');
-    for (const ending of endings) {
+    $('#options').classList.toggle('six', round.tense === 'futur');
+    for (const ending of endings[round.tense]) {
       const option = document.createElement('button');
       option.type = 'button';
       option.className = 'ending-choice';
@@ -339,10 +406,7 @@ function showResult(round) {
   game = null;
   setScreen('result');
   const points = round.answers.filter(answer => answer.correct).length;
-  const stored = read(storageKey);
-  profile.level = Math.max(profile.level, levelOf(stored), Math.min(maxLevel, round.level + Number(points === 10)));
-  profile[round.mode] = Math.max(profile[round.mode] ?? 0, stored?.[round.mode] ?? 0, points);
-  save(storageKey, profile);
+  profile = updatePlayer(round.playerId, player => scoreRound(player, round, points));
   syncProfile();
   $('#score').textContent = points + ' / 10';
   $('#score').setAttribute('aria-label', points + ' sur 10');
@@ -387,7 +451,45 @@ document.addEventListener('conjugaison:update', event => {
   event.detail.canContinue = !game || !game.busy;
   event.detail.mustConfirm = Boolean(game);
 });
-$('#edit-profile').addEventListener('click', () => leaveRound(showProfile));
+function switchTense(tense) {
+  if (!profile || profile.stars < levelsPerTense || profile.tense === tense || $('#dialog').open) return;
+  leaveRound(() => {
+    profile = updatePlayer(profile.id, player => ({...player, tense}));
+    lastRound = [];
+    showHome();
+    tenseSelector.focus({preventScroll: true});
+  });
+}
+
+let swipeStart;
+let swipeAt = -Infinity;
+tenseSelector.addEventListener('pointerdown', event => {
+  if (!event.isPrimary || event.button !== 0 || tenseSelector.disabled) return;
+  swipeStart = {x: event.clientX, y: event.clientY, id: event.pointerId};
+  tenseSelector.setPointerCapture(event.pointerId);
+});
+tenseSelector.addEventListener('pointercancel', () => {swipeStart = null;});
+tenseSelector.addEventListener('pointerup', event => {
+  if (swipeStart?.id !== event.pointerId) return;
+  const horizontal = event.clientX - swipeStart.x;
+  const vertical = event.clientY - swipeStart.y;
+  swipeStart = null;
+  if (Math.abs(horizontal) < 34 || Math.abs(horizontal) <= Math.abs(vertical) * 1.3) return;
+  swipeAt = performance.now();
+  switchTense(horizontal < 0 ? 'futur' : 'present');
+});
+tenseSelector.addEventListener('click', event => {
+  if (event.detail === 0 || performance.now() - swipeAt > 400) {
+    switchTense(profile?.tense === 'futur' ? 'present' : 'futur');
+  }
+});
+tenseSelector.addEventListener('keydown', event => {
+  if (event.key !== 'ArrowLeft' && event.key !== 'ArrowRight') return;
+  event.preventDefault();
+  switchTense(event.key === 'ArrowRight' ? 'futur' : 'present');
+});
+
+$('#edit-profile').addEventListener('click', () => leaveRound(() => showProfile()));
 $('#show-rules').addEventListener('click', () => $('#rules-dialog').showModal());
 syncSound();
 syncProfile();
