@@ -1,0 +1,16 @@
+{
+  "id": "./",
+  "name": "J’apprends la conjugaison",
+  "short_name": "Conjugaison",
+  "description": "Un jeu pour conjuguer au présent les verbes du premier groupe.",
+  "lang": "fr",
+  "scope": "./",
+  "start_url": "./",
+  "display": "standalone",
+  "background_color": "#f4f2e9",
+  "theme_color": "#f5f3ea",
+  "icons": [
+    {"src": "assets/icone-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any"},
+    {"src": "assets/icone-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any maskable"}
+  ]
+}

@@ -1,0 +1,125 @@
+<!doctype html>
+<html lang="fr">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#f5f3ea">
+  <meta name="description" content="Un jeu de dix questions pour apprendre à conjuguer les verbes du premier groupe au présent, avec ou sans aide.">
+  <meta name="apple-mobile-web-app-title" content="Conjugaison">
+  <link rel="icon" href="assets/icone-192.png">
+  <link rel="apple-touch-icon" href="assets/icone-180.png">
+  <link rel="manifest" href="manifest.webmanifest">
+  <link rel="stylesheet" href="style.css">
+  <title>J’apprends la conjugaison</title>
+  <script type="module" src="jeu.js"></script>
+  <script type="module" src="pwa.js"></script>
+</head>
+<body>
+  <header class="topbar wrap">
+    <div class="brand"><img src="assets/icone-192.png" alt="" width="43" height="43"><span>J’apprends la conjugaison</span></div>
+    <div class="top-actions">
+      <button type="button" class="utility install" id="install" hidden>Installer</button>
+      <button type="button" class="utility update" id="update" hidden>Mise à jour</button>
+      <button type="button" class="utility sound" id="sound" aria-label="Couper le son" title="Couper le son"></button>
+    </div>
+  </header>
+
+  <main class="wrap layout" id="main">
+    <aside class="cover" aria-label="Présent du premier groupe">
+      <div class="cover-copy">
+        <p class="cover-label"><span></span> Les verbes du 1<sup>er</sup> groupe</p>
+        <p class="cover-title">Le présent<span>.</span></p>
+      </div>
+      <div class="portrait" aria-hidden="true">
+        <span class="star star-a">✦</span><span class="star star-b">✧</span><span class="star star-c">✦</span>
+        <span class="orbit"></span>
+        <img id="portrait" src="assets/renard.webp" alt="" width="320" height="320">
+        <span class="portrait-chip chip-a">-e</span><span class="portrait-chip chip-b">-ons</span>
+      </div>
+      <div class="cover-profile" id="cover-profile" hidden>
+        <span class="profile-name" id="profile-name"></span>
+        <button type="button" id="edit-profile">Modifier le profil</button>
+      </div>
+    </aside>
+
+    <section class="panel" id="panel" aria-labelledby="screen-title">
+      <div class="screen" id="screen">
+        <h1 id="screen-title">Création du profil</h1>
+        <p class="hint">Chargement du jeu…</p>
+        <noscript>Active JavaScript pour jouer.</noscript>
+      </div>
+    </section>
+  </main>
+
+  <footer class="wrap footer">
+    <span>Présent de l’indicatif · Verbes du 1<sup>er</sup> groupe</span>
+    <span id="pwa-status" role="status"></span>
+  </footer>
+
+  <dialog id="dialog" aria-labelledby="dialog-title">
+    <h2 id="dialog-title"></h2>
+    <p id="dialog-description"></p>
+    <form method="dialog" class="dialog-actions">
+      <button class="secondary" value="cancel" id="dialog-cancel">Annuler</button>
+      <button class="primary" value="confirm" id="dialog-confirm">Confirmer</button>
+    </form>
+  </dialog>
+  <template id="profile-template">
+    <h1 id="screen-title" tabindex="-1">Crée ton profil</h1>
+    <p class="hint">Entre ton prénom et choisis ton avatar.</p>
+    <form id="profile-form" class="profile-form">
+      <label class="field-label" for="first-name">Ton prénom</label>
+      <input id="first-name" name="name" type="text" required maxlength="24" autocomplete="given-name" placeholder="Par exemple, Camille">
+      <fieldset class="avatar-field">
+        <legend class="field-label">Ton avatar</legend>
+        <div class="avatar-grid" id="avatar-grid"></div>
+      </fieldset>
+      <div class="form-actions"><button class="primary" type="submit">Continuer</button></div>
+    </form>
+  </template>
+  <template id="home-template">
+    <h1 id="screen-title" tabindex="-1">À toi de jouer, <span id="greeting"></span> !</h1>
+    <p class="hint">Complète le verbe dans chacune des dix phrases.</p>
+    <div class="mode-list">
+      <button type="button" class="mode" data-mode="aide">
+        <span class="mode-icon mode-choices" aria-hidden="true"><i></i><i></i><i></i></span>
+        <span><strong>Avec aide</strong><small>Choisis parmi cinq terminaisons.</small></span><span class="mode-go" aria-hidden="true">Jouer</span>
+      </button>
+      <button type="button" class="mode" data-mode="libre">
+        <span class="mode-icon mode-pencil" aria-hidden="true">Aa</span>
+        <span><strong>Sans aide</strong><small>Écris toi-même la terminaison.</small></span><span class="mode-go" aria-hidden="true">Jouer</span>
+      </button>
+    </div>
+    <p class="best" id="best" hidden></p>
+  </template>
+  <template id="game-template">
+    <div class="game-top"><p id="progress-label"></p><button type="button" class="text-button" id="quit">Quitter la partie</button></div>
+    <div class="steps" id="steps" aria-hidden="true"></div>
+    <h1 class="game-title" id="screen-title" tabindex="-1"></h1>
+    <form class="question-form" id="question-form">
+      <div class="sentence-card">
+        <p class="verb-label">Verbe <strong id="infinitive"></strong></p>
+        <p class="sentence" id="sentence"></p>
+      </div>
+      <div class="answer-options" id="options"></div>
+      <div class="feedback" id="feedback" role="status"></div>
+      <div class="form-actions game-actions"><button class="primary" id="validate" type="submit" disabled>Valider</button></div>
+    </form>
+  </template>
+  <template id="result-template">
+    <h1 id="screen-title" tabindex="-1">Partie terminée !</h1>
+    <div class="result-summary">
+      <p class="score" id="score"></p>
+      <p class="hint" id="score-summary"></p>
+    </div>
+    <div class="form-actions result-actions">
+      <button type="button" class="primary" id="replay">Rejouer</button>
+      <button type="button" class="secondary" id="change-mode">Choisir un mode</button>
+    </div>
+    <details class="review">
+      <summary>Revoir les dix phrases</summary>
+      <ol id="review"></ol>
+    </details>
+  </template>
+</body>
+</html>

@@ -1,0 +1,8 @@
+# J’apprends la conjugaison
+
+Jeu de conjugaison au présent des verbes du premier groupe. Chaque partie propose dix phrases et fait travailler les six personnes grammaticales. Le profil, les scores et le réglage sonore sont enregistrés sur l’appareil.
+
+Le site se sert directement depuis ce dossier. Le Service Worker conserve l’application et les 600 lectures de phrases hors connexion après le premier chargement complet.
+
+Lectures générées avec Piper, voix française `fr_FR-siwis-medium`. Les fichiers MP3 regroupent plusieurs lectures. Leurs positions et durées figurent dans `phrases.json`.
+Les portraits animaliers ont été générés pour ce jeu. DM Sans et DM Serif Display sont distribuées sous licence SIL Open Font License.
