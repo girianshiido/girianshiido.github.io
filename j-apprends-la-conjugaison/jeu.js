@@ -9,6 +9,7 @@ const avatarOptions = [
 ];
 const storageKey = 'conjugaison-profil-v1';
 const soundKey = 'conjugaison-son-v1';
+const maxLevel = 3;
 const endings = ['e', 'es', 'ons', 'ez', 'ent'];
 const persons = [
   'première personne du singulier', 'deuxième personne du singulier',
@@ -20,7 +21,7 @@ const speaker = speakerStart + '<path d="M16 9a4 4 0 0 1 0 6m2.8-8.5a7.5 7.5 0 0
 const mutedSpeaker = speakerStart + '<path d="m16 10 5 5m0-5-5 5"/></svg>';
 const screen = $('#screen');
 const avatarImage = $('#portrait');
-const corpus = fetch('./phrases.json').then(response => {
+const corpus = fetch('./niveaux.json').then(response => {
   if (!response.ok) throw new Error('Le recueil de phrases est indisponible.');
   return response.json();
 }).catch(() => null);
@@ -31,9 +32,14 @@ function read(key) {
 function save(key, value) {
   try { localStorage.setItem(key, JSON.stringify(value)); } catch {}
 }
+function levelOf(record) {
+  const level = record?.level;
+  return Number.isInteger(level) && level >= 1 && level <= maxLevel ? level : 1;
+}
 
 let profile = read(storageKey);
 if (!profile?.name || !avatarOptions.some(([id]) => id === profile.avatar)) profile = null;
+if (profile) profile.level = levelOf(profile);
 let muted = read(soundKey) === true;
 let game = null;
 let lastRound = [];
@@ -51,6 +57,9 @@ function syncProfile() {
   $('#cover-profile').hidden = !profile;
   if (profile) {
     $('#profile-name').textContent = profile.name;
+    const star = $('#profile-level');
+    star.textContent = profile.level;
+    star.setAttribute('aria-label', 'Niveau ' + profile.level);
     showAvatar(profile.avatar);
   }
 }
@@ -109,7 +118,7 @@ function showProfile() {
       field.reportValidity();
       return;
     }
-    profile = {...profile, name, avatar: data.get('avatar')};
+    profile = {...profile, name, avatar: data.get('avatar'), level: levelOf(profile)};
     save(storageKey, profile);
     syncProfile();
     showHome();
@@ -142,18 +151,33 @@ function shuffle(items) {
   return result;
 }
 
-function drawRound(questions) {
+function drawRound(questions, level) {
   const selected = [];
   const usedVerbs = new Set();
   const candidates = shuffle(questions.filter(question => !lastRound.includes(question.text)));
+  const people = [0, 1, 2, 3, 4, 5];
+  const extraPeople = shuffle(people).slice(0, 4);
+  const objects = level === 2 ? new Set([5, ...shuffle([0, 1, 3, 4]).slice(0, 2)]) : new Set();
+  const hasObject = question => question.tail !== '.';
   const nominal = question => !/^(?:J[’e]|Tu|Il|Elle|Nous|Vous|Ils|Elles)$/i.test(question.subject);
-  const draw = (person, nominalRequired = false) => {
-    const question = candidates.find(item => item.person === person && !usedVerbs.has(item.verb) && (!nominalRequired || nominal(item)));
+  const draw = (person, fit = () => true) => {
+    const question = candidates.find(item => item.person === person && !usedVerbs.has(item.verb) && fit(item));
     selected.push(question);
     usedVerbs.add(question.verb);
   };
-  for (const person of [0, 1, 2, 3, 4, 5]) draw(person, person === 2 || person === 5);
-  for (const person of shuffle([0, 1, 2, 3, 4, 5]).slice(0, 4)) draw(person);
+  for (const person of people) {
+    if (level === 2) {
+      draw(person, item => hasObject(item) === objects.has(person) && ((person !== 2 && person !== 5) || nominal(item)));
+    } else if (level === 3 && person >= 3) {
+      draw(person, item => item.subject.includes(' et '));
+    } else {
+      draw(person);
+    }
+  }
+  for (const [index, person] of extraPeople.entries()) {
+    if (level === 2) draw(person, item => hasObject(item) === (index === 0));
+    else draw(person);
+  }
   lastRound = selected.map(question => question.text);
   return shuffle(selected);
 }
@@ -162,7 +186,10 @@ async function start(mode, button) {
   const siblings = screen.querySelectorAll('[data-mode], #replay, #change-mode');
   for (const entry of siblings) entry.disabled = true;
   if (!muted) openSound();
-  const questions = await corpus;
+  const level = profile.level;
+  const banks = await corpus;
+  if (!button.isConnected) return;
+  const questions = banks?.[level];
   if (!questions) {
     const status = document.createElement('p');
     status.setAttribute('role', 'alert');
@@ -171,7 +198,7 @@ async function start(mode, button) {
     button.parentElement.after(status);
     return;
   }
-  game = {mode, questions: drawRound(questions), answers: [], busy: false};
+  game = {mode, level, questions: drawRound(questions, level), answers: [], busy: false};
   showQuestion();
 }
 
@@ -312,8 +339,11 @@ function showResult(round) {
   game = null;
   setScreen('result');
   const points = round.answers.filter(answer => answer.correct).length;
-  profile[round.mode] = Math.max(profile[round.mode] ?? 0, points);
+  const stored = read(storageKey);
+  profile.level = Math.max(profile.level, levelOf(stored), Math.min(maxLevel, round.level + Number(points === 10)));
+  profile[round.mode] = Math.max(profile[round.mode] ?? 0, stored?.[round.mode] ?? 0, points);
   save(storageKey, profile);
+  syncProfile();
   $('#score').textContent = points + ' / 10';
   $('#score').setAttribute('aria-label', points + ' sur 10');
   $('#score-summary').textContent = points === 10 ? 'Toutes les terminaisons sont correctes.' :
@@ -358,6 +388,7 @@ document.addEventListener('conjugaison:update', event => {
   event.detail.mustConfirm = Boolean(game);
 });
 $('#edit-profile').addEventListener('click', () => leaveRound(showProfile));
+$('#show-rules').addEventListener('click', () => $('#rules-dialog').showModal());
 syncSound();
 syncProfile();
 if (profile) showHome(false);

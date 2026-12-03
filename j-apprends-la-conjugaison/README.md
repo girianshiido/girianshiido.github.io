@@ -1,6 +1,7 @@
 # J’apprends la conjugaison
 
 Jeu de conjugaison au présent des verbes du premier groupe. Chaque partie propose dix phrases et fait travailler les six personnes grammaticales. Le profil, les scores et le réglage sonore sont enregistrés sur l’appareil.
+Le profil conserve le niveau atteint, commun aux modes avec et sans aide. La banque utilisée par le jeu, `niveaux.json`, est produite par `scripts/construire-niveaux.py` à partir du recueil `phrases.json` et du modèle Piper.
 
 Le site se sert directement depuis ce dossier. Le Service Worker conserve l’application et les 600 lectures de phrases hors connexion après le premier chargement complet.
 

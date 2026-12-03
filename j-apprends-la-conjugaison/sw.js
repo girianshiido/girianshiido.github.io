@@ -1,8 +1,8 @@
 const CACHE_PREFIX = 'j-apprends-la-conjugaison-';
-const CACHE = CACHE_PREFIX + 'v4-20261203';
+const CACHE = CACHE_PREFIX + 'v5-20261203';
 const CORE = [
   './', './index.html', './style.css', './jeu.js', './son.js', './pwa.js', './dialogue.js',
-  './manifest.webmanifest', './phrases.json', './assets/dm-sans.woff2', './assets/dm-serif-display.woff2',
+  './manifest.webmanifest', './niveaux.json', './assets/dm-sans.woff2', './assets/dm-serif-display.woff2',
   './assets/icone-180.png', './assets/icone-192.png', './assets/icone-512.png',
   ...['renard', 'lapin', 'hibou', 'chat', 'panda', 'ecureuil', 'herisson', 'ours', 'grenouille', 'cavalier']
     .map(avatar => './assets/' + avatar + '.webp'),
@@ -28,8 +28,8 @@ self.addEventListener('activate', event => {
 function prepareAudio() {
   warming ??= (async () => {
     const cache = await caches.open(CACHE);
-    const questions = await (await cache.match(absolute('./phrases.json'))).json();
-    const files = [...new Set(questions.map(question => './assets/audio/' + question.audio[0]))];
+    const banks = await (await cache.match(absolute('./niveaux.json'))).json();
+    const files = [...new Set(Object.values(banks).flat().map(question => './assets/audio/' + question.audio[0]))];
     const missing = (await Promise.all(files.map(async file => await cache.match(absolute(file)) ? null : file))).filter(Boolean);
     for (let index = 0; index < missing.length; index += 5) await cacheAssets(missing.slice(index, index + 5));
   })().finally(() => {warming = null;});

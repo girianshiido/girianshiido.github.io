@@ -43,7 +43,10 @@ sup{font-size:.64em}
 .chip-a{right:1%;bottom:22%;background:#e0ebaf;transform:rotate(12deg)}
 .chip-b{left:0;top:31%;background:#f8e6bf;transform:rotate(-12deg)}
 .cover-profile{display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;column-gap:12px;padding-top:10px;border-top:1px solid #d6e5bb52}
+.profile-identity{display:inline-flex;align-items:center;gap:7px;min-width:0}
 .profile-name{overflow-wrap:anywhere;min-width:0;font-weight:800;color:#f8fae8}
+.profile-level{display:inline-flex;align-items:center;gap:3px;flex:none;color:#f8dfa3;font-size:.81em;font-weight:850;font-variant-numeric:tabular-nums;line-height:1}
+.profile-level::before{content:"";width:.9em;height:.9em;background:currentColor;clip-path:polygon(50% 0,64% 34%,100% 38%,72% 61%,81% 100%,50% 79%,19% 100%,28% 61%,0 38%,36% 34%)}
 .cover-profile button,.text-button{border:0;background:none;text-underline-offset:.2em;text-decoration:underline;padding:10px 0;font-weight:700;font-size:.87rem}
 .cover-profile button{color:#ecf0d7}
 .cover-profile button:focus-visible{outline-color:#e1edad}
@@ -127,11 +130,16 @@ h1:focus{outline:none}
 .review-mark{color:#2c6547;font-weight:900;margin-right:6px}
 .review-mark.wrong{color:#8e501c}
 .review-sound{background:#f2f4e7;border:1px solid #d4dfcb;border-radius:10px;display:grid;place-items:center;width:40px;height:40px;flex:none}
-.footer{display:flex;justify-content:space-between;gap:14px;padding-block:16px 21px;color:var(--muted);font-size:.86rem}
+.footer{display:flex;justify-content:space-between;align-items:center;gap:14px;padding-block:12px 19px;color:var(--muted);font-size:.86rem}
+.footer .text-button{min-height:44px;text-align:left;color:var(--green)}
+#pwa-status:empty{display:none}
 dialog{max-width:min(460px,calc(100% - 32px));border:1px solid var(--line);border-radius:22px;padding:25px 27px;background:var(--paper);color:var(--ink);box-shadow:0 14px 70px #112c3066}
 dialog::backdrop{background:#142f286e;backdrop-filter:blur(3px)}
 dialog h2{font-size:2.05rem}
 dialog p{margin-top:12px;color:var(--muted)}
+.rules-list{padding-left:1.35rem;margin:14px 0 0;color:var(--muted)}
+.rules-list li+li{margin-top:6px}
+.rules-list strong{color:var(--green)}
 .dialog-actions{display:flex;justify-content:flex-end;gap:9px;margin-top:20px}
 @media(max-width:1080px){.avatar-grid{grid-template-columns:repeat(5,minmax(0,58px));gap:8px}}
 @media(max-width:940px){.wrap{width:min(1120px,calc(100% - 40px))}.panel{padding:32px}.cover{padding-inline:26px}}
