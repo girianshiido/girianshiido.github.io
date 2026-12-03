@@ -1,0 +1,121 @@
+"""Régénère avec Piper les phrases dont la transcription nécessite une correction."""
+import argparse
+import json
+import re
+import subprocess
+import tempfile
+import wave
+from collections import Counter
+from pathlib import Path
+
+import numpy as np
+from piper import PiperVoice, SynthesisConfig
+
+
+FORMS = {
+    "colorier": ("kɔlɔʁˈi", "kɔlɔʁˈi", "kɔlɔʁˈi", "kɔlɔʁjˈɔ̃", "kɔlɔʁjˈe", "kɔlɔʁˈi"),
+    "jouer": ("ʒˈu", "ʒˈu", "ʒˈu", "ʒwˈɔ̃", "ʒwˈe", "ʒˈu"),
+}
+LIAISONS = {"es": "z", "ons": "z", "ez": "z", "ent": "t"}
+CONFIG = SynthesisConfig(length_scale=1.09, noise_scale=0.58, noise_w_scale=0.68, volume=0.86)
+PACK_SIZE = 24
+
+
+def phonemes(voice, text):
+    return " ".join("".join(sentence) for sentence in voice.phonemize(text))
+
+
+def corrected(voice, question):
+    original = phonemes(voice, question["text"])
+    words = original.split()
+    subject = question["subject"]
+    prefix = question["prefix"]
+    form = question["stem"] + question["ending"]
+    index = len((prefix + subject).split()) - question["elision"]
+    changes = set()
+
+    if question["verb"] in FORMS:
+        ending = "." if words[index].endswith(".") else ""
+        words[index] = FORMS[question["verb"]][question["person"]] + ending
+        changes.add(question["verb"])
+    elif question["ending"] in LIAISONS:
+        isolated = phonemes(voice, f"Elle {form}.").split()[-1].rstrip(".")
+        if words[index] == isolated + LIAISONS[question["ending"]]:
+            words[index] = isolated
+            changes.add("liaison après le verbe")
+
+    left, conjunction, _ = subject.partition(" et ")
+    if conjunction:
+        index = len((prefix + left).split()) - 1
+        if words[index + 1] != "e":
+            raise ValueError(f"Conjonction introuvable dans {question['text']!r} ({original})")
+        # Supprime la séparation et l’accent détaché à la jointure « X et ».
+        words[index] = re.sub("[ˈˌ]", "", words[index]).rstrip("ʲ") + words.pop(index + 1)
+        changes.add("sujet coordonné")
+
+    return " ".join(words), changes
+
+
+def write_pack(voice, batch, source, destination):
+    rate = voice.config.sample_rate
+    margin = round(rate * 0.1)
+    guard = np.zeros(margin, dtype=np.int16).tobytes()
+    position = 0
+
+    with wave.open(str(source), "wb") as wav:
+        wav.setparams((1, 2, rate, 0, "NONE", "not compressed"))
+        for question, pronunciation in batch:
+            samples = np.concatenate([
+                chunk.audio_int16_array
+                for chunk in voice.synthesize(f"[[{pronunciation}]]", syn_config=CONFIG)
+            ])
+            audible = np.flatnonzero(np.abs(samples.astype(np.int32)) > 145)
+            if not audible.size:
+                raise ValueError(f"Enregistrement silencieux pour {question['text']!r}")
+            start = max(0, audible[0] - round(rate * 0.045))
+            end = min(len(samples), audible[-1] + round(rate * 0.095))
+            samples = samples[start:end]
+            duration = len(samples) + margin
+            question["audio"] = [destination.name, round(position / rate, 5), round(duration / rate, 5)]
+            wav.writeframes(samples.tobytes() + guard)
+            position += duration
+
+    subprocess.run([
+        "ffmpeg", "-hide_banner", "-loglevel", "error", "-y", "-i", str(source),
+        "-codec:a", "libmp3lame", "-b:a", "32k", str(destination),
+    ], check=True)
+
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("voice", type=Path, help="Modèle Piper fr_FR-siwis-medium.onnx et sa configuration voisine")
+    args = parser.parse_args()
+    root = Path(__file__).resolve().parents[1]
+    bank = root / "phrases.json"
+    corpus = json.loads(bank.read_text(encoding="utf-8"))
+    voice = PiperVoice.load(args.voice)
+    revised = []
+    counts = Counter()
+
+    for question in corpus:
+        pronunciation, changes = corrected(voice, question)
+        if changes:
+            revised.append((question, pronunciation))
+            counts.update(changes)
+
+    with tempfile.TemporaryDirectory() as scratch:
+        staging = Path(scratch)
+        destination = root / "assets" / "audio"
+        for index in range(0, len(revised), PACK_SIZE):
+            path = staging / f"piper-siwis-reprise-{index // PACK_SIZE:02d}.mp3"
+            write_pack(voice, revised[index:index + PACK_SIZE], staging / "piper.wav", path)
+            print(path.name, flush=True)
+        for path in staging.glob("*.mp3"):
+            (destination / path.name).write_bytes(path.read_bytes())
+
+    bank.write_text(json.dumps(corpus, ensure_ascii=False, separators=(",", ":")) + "\n", encoding="utf-8")
+    print(f"{len(revised)} lectures reprises : {dict(counts)}")
+
+
+if __name__ == "__main__":
+    main()

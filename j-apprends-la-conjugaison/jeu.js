@@ -5,7 +5,7 @@ const $ = selector => document.querySelector(selector);
 const avatarOptions = [
   ['renard', 'Renard'], ['lapin', 'Lapin'], ['hibou', 'Hibou'], ['chat', 'Chat'],
   ['panda', 'Panda'], ['ecureuil', 'Écureuil'], ['herisson', 'Hérisson'],
-  ['ours', 'Ours'], ['grenouille', 'Grenouille'],
+  ['ours', 'Ours'], ['grenouille', 'Grenouille'], ['cavalier', 'Cavalier King Charles'],
 ];
 const storageKey = 'conjugaison-profil-v1';
 const soundKey = 'conjugaison-son-v1';

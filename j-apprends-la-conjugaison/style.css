@@ -58,7 +58,7 @@ h1:focus{outline:none}
 #first-name{display:block;width:100%;padding:10px 14px;min-height:47px;border:1px solid #d3d9c9;border-radius:12px;background:#fafbf3;color:var(--ink)}
 #first-name::placeholder{color:#65776b}
 .avatar-field{border:0;padding:0;margin:17px 0 0;min-width:0}
-.avatar-grid{display:grid;grid-template-columns:repeat(9,minmax(0,1fr));gap:7px}
+.avatar-grid{display:grid;grid-template-columns:repeat(10,minmax(0,1fr));gap:7px}
 .avatar-option{position:relative;display:block;cursor:pointer;min-width:0}
 .avatar-option input{position:absolute;width:1px;height:1px;opacity:0}
 .avatar-option img{display:block;width:100%;height:auto;aspect-ratio:1;object-fit:cover;border-radius:13px;border:2px solid transparent;transition:transform .16s ease}
@@ -133,7 +133,8 @@ dialog::backdrop{background:#142f286e;backdrop-filter:blur(3px)}
 dialog h2{font-size:2.05rem}
 dialog p{margin-top:12px;color:var(--muted)}
 .dialog-actions{display:flex;justify-content:flex-end;gap:9px;margin-top:20px}
-@media(max-width:940px){.wrap{width:min(1120px,calc(100% - 40px))}.panel{padding:32px}.cover{padding-inline:26px}.avatar-grid{grid-template-columns:repeat(5,minmax(0,52px));gap:8px}}
+@media(max-width:1080px){.avatar-grid{grid-template-columns:repeat(5,minmax(0,58px));gap:8px}}
+@media(max-width:940px){.wrap{width:min(1120px,calc(100% - 40px))}.panel{padding:32px}.cover{padding-inline:26px}}
 @media(max-width:680px){
   .wrap{width:calc(100% - 24px)}
   .topbar{min-height:65px;padding-block:9px}

@@ -1,10 +1,10 @@
 const CACHE_PREFIX = 'j-apprends-la-conjugaison-';
-const CACHE = CACHE_PREFIX + 'v1-20261203';
+const CACHE = CACHE_PREFIX + 'v2-20261203';
 const CORE = [
   './', './index.html', './style.css', './jeu.js', './son.js', './pwa.js', './dialogue.js',
   './manifest.webmanifest', './phrases.json', './assets/dm-sans.woff2', './assets/dm-serif-display.woff2',
   './assets/icone-180.png', './assets/icone-192.png', './assets/icone-512.png',
-  ...['renard', 'lapin', 'hibou', 'chat', 'panda', 'ecureuil', 'herisson', 'ours', 'grenouille']
+  ...['renard', 'lapin', 'hibou', 'chat', 'panda', 'ecureuil', 'herisson', 'ours', 'grenouille', 'cavalier']
     .map(avatar => './assets/' + avatar + '.webp'),
 ];
 const absolute = path => new URL(path, self.registration.scope).href;
