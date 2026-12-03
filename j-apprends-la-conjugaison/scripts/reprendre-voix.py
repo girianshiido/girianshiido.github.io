@@ -16,7 +16,8 @@ FORMS = {
     "colorier": ("kɔlɔʁˈi", "kɔlɔʁˈi", "kɔlɔʁˈi", "kɔlɔʁjˈɔ̃", "kɔlɔʁjˈe", "kɔlɔʁˈi"),
     "jouer": ("ʒˈu", "ʒˈu", "ʒˈu", "ʒwˈɔ̃", "ʒwˈe", "ʒˈu"),
 }
-LIAISONS = {"es": "z", "ons": "z", "ez": "z", "ent": "t"}
+PLURAL_FORMS = {"arroser": "aʁˈoz"}
+LIAISONS = {"es": "z", "ons": "z", "ez": "z"}
 CONFIG = SynthesisConfig(length_scale=1.09, noise_scale=0.58, noise_w_scale=0.68, volume=0.86)
 PACK_SIZE = 24
 
@@ -30,14 +31,27 @@ def corrected(voice, question):
     words = original.split()
     subject = question["subject"]
     prefix = question["prefix"]
+    verb = question["verb"]
     form = question["stem"] + question["ending"]
     index = len((prefix + subject).split()) - question["elision"]
     changes = set()
 
-    if question["verb"] in FORMS:
+    if question["ending"] == "ent":
+        # Au présent, ces verbes ont la même prononciation au singulier et au pluriel.
+        if verb in FORMS:
+            pronunciation = FORMS[verb][question["person"]]
+        elif verb in PLURAL_FORMS:
+            pronunciation = PLURAL_FORMS[verb]
+        else:
+            singular = question["stem"] + "e"
+            pronunciation = phonemes(voice, f"Elle {singular}.").split()[-1].rstrip(".")
         ending = "." if words[index].endswith(".") else ""
-        words[index] = FORMS[question["verb"]][question["person"]] + ending
-        changes.add(question["verb"])
+        words[index] = pronunciation + ending
+        changes.add("terminaison -ent")
+    elif verb in FORMS:
+        ending = "." if words[index].endswith(".") else ""
+        words[index] = FORMS[verb][question["person"]] + ending
+        changes.add(verb)
     elif question["ending"] in LIAISONS:
         isolated = phonemes(voice, f"Elle {form}.").split()[-1].rstrip(".")
         if words[index] == isolated + LIAISONS[question["ending"]]:
@@ -89,6 +103,7 @@ def write_pack(voice, batch, source, destination):
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("voice", type=Path, help="Modèle Piper fr_FR-siwis-medium.onnx et sa configuration voisine")
+    parser.add_argument("--ent", action="store_true", help="Reprendre uniquement les phrases à la troisième personne du pluriel")
     args = parser.parse_args()
     root = Path(__file__).resolve().parents[1]
     bank = root / "phrases.json"
@@ -98,6 +113,8 @@ def main():
     counts = Counter()
 
     for question in corpus:
+        if args.ent and question["ending"] != "ent":
+            continue
         pronunciation, changes = corrected(voice, question)
         if changes:
             revised.append((question, pronunciation))
@@ -106,8 +123,9 @@ def main():
     with tempfile.TemporaryDirectory() as scratch:
         staging = Path(scratch)
         destination = root / "assets" / "audio"
+        pack_name = "piper-siwis-ent" if args.ent else "piper-siwis-reprise"
         for index in range(0, len(revised), PACK_SIZE):
-            path = staging / f"piper-siwis-reprise-{index // PACK_SIZE:02d}.mp3"
+            path = staging / f"{pack_name}-{index // PACK_SIZE:02d}.mp3"
             write_pack(voice, revised[index:index + PACK_SIZE], staging / "piper.wav", path)
             print(path.name, flush=True)
         for path in staging.glob("*.mp3"):
