@@ -182,6 +182,14 @@ function makeSpan(className, text) {
   return span;
 }
 
+function stemForEnding(infinitive, ending) {
+  const stem = infinitive.slice(0, -2);
+  if (!/^[aou]/.test(ending)) return stem;
+  if (stem.endsWith('g')) return stem + 'e';
+  if (stem.endsWith('c')) return stem.slice(0, -1) + 'ç';
+  return stem;
+}
+
 function showQuestion() {
   const round = game;
   const position = round.answers.length;
@@ -204,14 +212,21 @@ function showQuestion() {
   }
 
   const sentence = $('#sentence');
-  const verb = makeSpan('verb-part', question.stem);
+  const verb = makeSpan('verb-part', '');
+  const stem = document.createTextNode(stemForEnding(question.verb, ''));
   sentence.append(question.prefix + question.subject + (question.elision ? '' : ' '), verb, question.tail);
 
   const choices = [];
   const validate = $('#validate');
   const target = assisted ? makeSpan('blank', '…') : document.createElement('input');
   let chosen = '';
-  verb.append(target);
+  verb.append(stem, target);
+
+  function chooseEnding(ending) {
+    chosen = ending;
+    stem.data = stemForEnding(question.verb, ending);
+    validate.disabled = !ending;
+  }
 
   if (assisted) {
     $('#options').setAttribute('role', 'group');
@@ -223,10 +238,9 @@ function showQuestion() {
       option.textContent = ending;
       option.setAttribute('aria-pressed', 'false');
       option.addEventListener('click', () => {
-        chosen = ending;
+        chooseEnding(ending);
         for (const choice of choices) choice.setAttribute('aria-pressed', String(choice === option));
         target.textContent = ending;
-        validate.disabled = false;
       });
       choices.push(option);
       $('#options').append(option);
@@ -242,8 +256,7 @@ function showQuestion() {
     target.autocapitalize = 'none';
     target.spellcheck = false;
     target.addEventListener('input', () => {
-      chosen = target.value.trim().toLocaleLowerCase('fr-FR');
-      validate.disabled = chosen === '';
+      chooseEnding(target.value.trim().toLocaleLowerCase('fr-FR'));
     });
   }
 
@@ -253,6 +266,7 @@ function showQuestion() {
     round.busy = true;
     const correct = chosen === question.ending;
     round.answers.push({question, chosen, correct});
+    stem.data = question.stem;
     const solution = makeSpan('blank ' + (correct ? 'correct' : 'incorrect'), question.ending);
     target.replaceWith(solution);
     for (const choice of choices) {
