@@ -70,8 +70,8 @@
   </dialog>
   <dialog id="rules-dialog" aria-labelledby="rules-title">
     <h2 id="rules-title">Règles du jeu</h2>
-    <p>Chaque partie comporte dix phrases. Avec aide, choisis la terminaison. Sans aide, écris-la.</p>
-    <p>Un score de 10/10 rapporte une étoile quand tu réussis un niveau pour la première fois. Les modes avec et sans aide partagent la même progression.</p>
+    <p>Chaque partie comporte dix phrases. Avec aide, choisis la terminaison. Sans aide, écris-la. En mode Sujet, choisis le sujet qui s’accorde avec le verbe conjugué.</p>
+    <p>Un score de 10/10 rapporte une étoile quand tu réussis un niveau pour la première fois. Les trois modes partagent la même progression.</p>
     <ol class="rules-list">
       <li><strong>Niveau 1</strong> · Un pronom et un verbe, comme « Il chante. »</li>
       <li><strong>Niveau 2</strong> · Des pronoms ou des groupes sujets simples, avec quelques compléments directs.</li>
@@ -105,15 +105,18 @@
   </template>
   <template id="home-template">
     <h1 id="screen-title" tabindex="-1">À toi de jouer, <span id="greeting"></span> !</h1>
-    <p class="hint">Complète le verbe dans chacune des dix phrases.</p>
     <div class="mode-list">
       <button type="button" class="mode" data-mode="aide">
         <span class="mode-icon mode-choices" aria-hidden="true"><i></i><i></i><i></i></span>
-        <span><strong>Avec aide</strong><small>Choisis parmi cinq terminaisons.</small></span><span class="mode-go" aria-hidden="true">Jouer</span>
+        <span><strong>Avec aide</strong><small>Choisis la terminaison du verbe.</small></span><span class="mode-go" aria-hidden="true">Jouer</span>
       </button>
       <button type="button" class="mode" data-mode="libre">
         <span class="mode-icon mode-pencil" aria-hidden="true">Aa</span>
         <span><strong>Sans aide</strong><small>Écris toi-même la terminaison.</small></span><span class="mode-go" aria-hidden="true">Jouer</span>
+      </button>
+      <button type="button" class="mode mode-subject" data-mode="sujet">
+        <span class="mode-icon mode-person" aria-hidden="true"><i></i></span>
+        <span><strong>Sujet</strong><small>Trouve le sujet du verbe conjugué.</small></span><span class="mode-go" aria-hidden="true">Jouer</span>
       </button>
     </div>
     <p class="best" id="best" hidden></p>

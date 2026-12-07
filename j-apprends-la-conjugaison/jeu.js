@@ -9,8 +9,8 @@ const avatarOptions = [
   ['ours', 'Ours'], ['grenouille', 'Grenouille'], ['cavalier', 'Cavalier King Charles'],
 ];
 const soundKey = 'conjugaison-son-v1';
-const endings = {
-  present: ['e', 'es', 'ons', 'ez', 'ent'],
+const personEndings = {
+  present: ['e', 'es', 'e', 'ons', 'ez', 'ent'],
   futur: ['ai', 'as', 'a', 'ons', 'ez', 'ont'],
 };
 const persons = [
@@ -188,6 +188,7 @@ function showHome(focus = true) {
   const best = [];
   if (Number.isInteger(profile.aide)) best.push('Avec aide ' + profile.aide + '/10');
   if (Number.isInteger(profile.libre)) best.push('Sans aide ' + profile.libre + '/10');
+  if (Number.isInteger(profile.sujet)) best.push('Sujet ' + profile.sujet + '/10');
   if (best.length) {
     $('#best').textContent = 'Meilleurs scores · ' + best.join(' · ');
     $('#best').hidden = false;
@@ -204,6 +205,19 @@ function shuffle(items) {
     [result[index], result[other]] = [result[other], result[index]];
   }
   return result;
+}
+
+function subjectChoices(question, pools, tense) {
+  const forms = personEndings[tense];
+  // « Je » et « il/elle/on » peuvent s’accorder avec la même graphie au présent.
+  const wrongPeople = shuffle(forms.map((_, person) => person)
+    .filter(person => forms[person] !== question.ending)).slice(0, 3);
+  const wrong = wrongPeople.map(person => {
+    const subject = shuffle(pools[person])[0];
+    if (person !== 0) return subject;
+    return subject[0] + (/^[aâeéèêiouy]/u.test(question.verb) ? '’' : 'e');
+  });
+  return shuffle([question.subject, ...wrong]);
 }
 
 function drawRound(questions, level) {
@@ -263,7 +277,10 @@ async function start(mode, button) {
     return;
   }
   $('#bank-error')?.remove();
-  game = {mode, level, tense, playerId: id, revision, questions: drawRound(questions, level), answers: [], busy: false};
+  const subjects = mode === 'sujet'
+    ? persons.map((_, person) => [...new Set(questions.filter(item => item.person === person).map(item => item.subject))])
+    : null;
+  game = {mode, level, tense, playerId: id, revision, questions: drawRound(questions, level), subjects, answers: [], busy: false};
   showQuestion();
 }
 
@@ -287,6 +304,8 @@ function showQuestion() {
   const position = round.answers.length;
   const question = round.questions[position];
   const assisted = round.mode === 'aide';
+  const subjectMode = round.mode === 'sujet';
+  const expected = subjectMode ? question.subject : question.ending;
   if (!muted) {
     prepareSound(question);
     prepareSound(round.questions[position + 1]);
@@ -294,7 +313,7 @@ function showQuestion() {
 
   setScreen('game', false);
   $('#progress-label').textContent = 'Question ' + (position + 1) + ' sur 10';
-  $('#screen-title').textContent = assisted ? 'Choisis la terminaison.' : 'Écris la terminaison.';
+  $('#screen-title').textContent = subjectMode ? 'Choisis le sujet.' : assisted ? 'Choisis la terminaison.' : 'Écris la terminaison.';
   $('#screen-title').focus({preventScroll: true});
   $('#infinitive').textContent = question.verb;
   $('#quit').addEventListener('click', () => leaveRound(showHome));
@@ -306,38 +325,47 @@ function showQuestion() {
   const sentence = $('#sentence');
   const verb = makeSpan('verb-part', '');
   const displayStem = ending => round.tense === 'futur' ? question.stem : stemForEnding(question.verb, ending);
-  const stem = document.createTextNode(displayStem(''));
-  sentence.append(question.prefix + question.subject + (question.elision ? '' : ' '), verb, question.tail);
-
+  const stem = document.createTextNode(subjectMode ? question.stem + question.ending : displayStem(''));
+  verb.append(stem);
   const choices = [];
   const validate = $('#validate');
-  const target = assisted ? makeSpan('blank', '…') : document.createElement('input');
+  const target = assisted || subjectMode ? makeSpan('blank', '…') : document.createElement('input');
+  const subjectSpace = document.createTextNode(' ');
   let chosen = '';
-  verb.append(stem, target);
-
-  function chooseEnding(ending) {
-    chosen = ending;
-    stem.data = displayStem(ending);
-    validate.disabled = !ending;
+  if (subjectMode) {
+    sentence.append(question.prefix, target, subjectSpace, verb, question.tail);
+  } else {
+    verb.append(target);
+    sentence.append(question.prefix + question.subject + (question.elision ? '' : ' '), verb, question.tail);
   }
 
-  if (assisted) {
-    $('#options').setAttribute('role', 'group');
-    $('#options').setAttribute('aria-label', 'Terminaisons proposées');
-    $('#options').classList.toggle('six', round.tense === 'futur');
-    for (const ending of endings[round.tense]) {
+  function choose(answer) {
+    chosen = answer;
+    if (subjectMode) subjectSpace.data = answer.endsWith('’') ? '' : ' ';
+    else stem.data = displayStem(answer);
+    validate.disabled = !answer;
+  }
+
+  if (assisted || subjectMode) {
+    const options = $('#options');
+    options.setAttribute('role', 'group');
+    options.setAttribute('aria-label', subjectMode ? 'Sujets proposés' : 'Terminaisons proposées');
+    options.classList.toggle('subject-options', subjectMode);
+    options.classList.toggle('six', assisted && round.tense === 'futur');
+    const offered = subjectMode ? subjectChoices(question, round.subjects, round.tense) : [...new Set(personEndings[round.tense])];
+    for (const answer of offered) {
       const option = document.createElement('button');
       option.type = 'button';
-      option.className = 'ending-choice';
-      option.textContent = ending;
+      option.className = subjectMode ? 'ending-choice subject-choice' : 'ending-choice';
+      option.textContent = answer;
       option.setAttribute('aria-pressed', 'false');
       option.addEventListener('click', () => {
-        chooseEnding(ending);
+        choose(answer);
         for (const choice of choices) choice.setAttribute('aria-pressed', String(choice === option));
-        target.textContent = ending;
+        target.textContent = answer;
       });
       choices.push(option);
-      $('#options').append(option);
+      options.append(option);
     }
   } else {
     target.type = 'text';
@@ -350,7 +378,7 @@ function showQuestion() {
     target.autocapitalize = 'none';
     target.spellcheck = false;
     target.addEventListener('input', () => {
-      chooseEnding(target.value.trim().toLocaleLowerCase('fr-FR'));
+      choose(target.value.trim().toLocaleLowerCase('fr-FR'));
     });
   }
 
@@ -358,14 +386,15 @@ function showQuestion() {
     event.preventDefault();
     if (!chosen || round.busy) return;
     round.busy = true;
-    const correct = chosen === question.ending;
+    const correct = chosen === expected;
     round.answers.push({question, chosen, correct});
-    stem.data = question.stem;
-    const solution = makeSpan('blank ' + (correct ? 'correct' : 'incorrect'), question.ending);
+    if (subjectMode) subjectSpace.data = question.elision ? '' : ' ';
+    else stem.data = question.stem;
+    const solution = makeSpan('blank ' + (correct ? 'correct' : 'incorrect'), expected);
     target.replaceWith(solution);
     for (const choice of choices) {
       choice.disabled = true;
-      if (choice.textContent === question.ending) choice.classList.add('is-correct');
+      if (choice.textContent === expected) choice.classList.add('is-correct');
       else if (choice.textContent === chosen) choice.classList.add('is-wrong');
     }
     validate.disabled = true;
@@ -375,7 +404,7 @@ function showQuestion() {
     feedback.classList.toggle('wrong', !correct);
     feedback.append(lead);
     if (!correct) {
-      feedback.append(' La terminaison est « ' + question.ending + ' » (' + persons[question.person] + ').');
+      feedback.append((subjectMode ? ' Le sujet est « ' : ' La terminaison est « ') + expected + ' » (' + persons[question.person] + ').');
     }
 
     const audio = muted ? 'muted' : await playPhrase(question, correct);
@@ -406,13 +435,14 @@ function showResult(round) {
   game = null;
   setScreen('result');
   const points = round.answers.filter(answer => answer.correct).length;
+  const subjectMode = round.mode === 'sujet';
   profile = updatePlayer(round.playerId, player => scoreRound(player, round, points));
   syncProfile();
   $('#score').textContent = points + ' / 10';
   $('#score').setAttribute('aria-label', points + ' sur 10');
-  $('#score-summary').textContent = points === 10 ? 'Toutes les terminaisons sont correctes.' :
+  $('#score-summary').textContent = points === 10 ? (subjectMode ? 'Tous les sujets sont corrects.' : 'Toutes les terminaisons sont correctes.') :
     points === 0 ? 'Tu peux revoir les phrases et réécouter chaque réponse.' :
-    points === 1 ? 'Tu as trouvé une bonne terminaison.' : 'Tu as trouvé ' + points + ' bonnes terminaisons.';
+    points === 1 ? 'Tu as trouvé une bonne réponse.' : 'Tu as trouvé ' + points + ' bonnes réponses.';
   $('#replay').addEventListener('click', event => start(round.mode, event.currentTarget));
   $('#change-mode').addEventListener('click', () => showHome());
   for (const {question, chosen, correct} of round.answers) {
@@ -425,7 +455,9 @@ function showResult(round) {
     copy.append(mark, question.text);
     if (!correct) {
       const correction = document.createElement('small');
-      correction.textContent = 'Ta réponse « ' + chosen + ' » · Terminaison attendue « ' + question.ending + ' »';
+      const expected = subjectMode ? question.subject : question.ending;
+      correction.textContent = 'Ta réponse « ' + chosen + ' » · ' +
+        (subjectMode ? 'Sujet attendu' : 'Terminaison attendue') + ' « ' + expected + ' »';
       copy.append(correction);
     }
     const listen = document.createElement('button');

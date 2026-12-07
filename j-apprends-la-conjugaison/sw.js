@@ -1,5 +1,5 @@
 const CACHE_PREFIX = 'j-apprends-la-conjugaison-';
-const CACHE = CACHE_PREFIX + 'v6-20261203';
+const CACHE = CACHE_PREFIX + 'v7-20261207';
 const CORE = [
   './', './index.html', './style.css', './jeu.js', './son.js', './pwa.js', './dialogue.js', './joueurs.js',
   './manifest.webmanifest', './niveaux-present.json', './niveaux-futur.json', './assets/dm-sans.woff2', './assets/dm-serif-display.woff2',
