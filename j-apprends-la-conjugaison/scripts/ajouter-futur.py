@@ -35,6 +35,7 @@ def in_future(question):
 
 def future_pronunciation(voice, question, stems):
     words = AUDIO["phonemes"](voice, question["text"]).split()
+    AUDIO["natural_liaisons"](voice, question, words)
     subject = question["subject"]
     before = question["prefix"] + subject
     position = len(before.split()) - question["elision"]

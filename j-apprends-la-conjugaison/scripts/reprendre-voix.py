@@ -18,12 +18,52 @@ FORMS = {
 }
 PLURAL_FORMS = {"arroser": "aʁˈoz"}
 LIAISONS = {"es": "z", "ons": "z", "ez": "z"}
+SUBJECT_PRONOUNS = {"je", "j’", "tu", "il", "elle", "on", "nous", "vous", "ils", "elles"}
+PLURAL_COMPLEMENTS = {
+    "bracelets", "cousins", "feuilles", "fraisiers", "livres", "petits",
+    "pommes", "voisins", "élèves", "étoiles",
+}
 CONFIG = SynthesisConfig(length_scale=1.09, noise_scale=0.58, noise_w_scale=0.68, volume=0.86)
 PACK_SIZE = 24
 
 
 def phonemes(voice, text):
     return " ".join("".join(sentence) for sentence in voice.phonemize(text))
+
+
+def remove_liaison(voice, words, index, spelling, consonants):
+    match = re.search(f"([{consonants}])(?=[,.!?]?$)", words[index])
+    if not match:
+        return False
+    before = words[index][:match.start()]
+    isolated = phonemes(voice, spelling + ".")
+    if re.sub(r"[ˈˌ.\-ʲ]", "", before) != re.sub(r"[ˈˌ.\-ʲ]", "", isolated):
+        return False
+    words[index] = before + words[index][match.end():]
+    return True
+
+
+def natural_liaisons(voice, question, words):
+    spelling = question["text"].lower().split()
+    if len(spelling) != len(words):
+        return set()
+    changes = set()
+    subject = question["subject"].lower()
+    verb_index = len((question["prefix"] + subject).split()) - question["elision"]
+
+    for index, (left, right) in enumerate(zip(spelling, spelling[1:])):
+        right = right.rstrip(".!?")
+        if right == "et" and remove_liaison(voice, words, index, left, "zt"):
+            changes.add("avant et")
+        if left == "et" and remove_liaison(voice, words, index, left, "t"):
+            changes.add("après et")
+        if (index == verb_index - 1 and subject not in SUBJECT_PRONOUNS
+                and left.endswith(("s", "x")) and remove_liaison(voice, words, index, left, "z")):
+            changes.add("après le groupe sujet")
+        if (index > verb_index and left in PLURAL_COMPLEMENTS and right in {"à", "au", "aux", "en"}
+                and remove_liaison(voice, words, index, left, "z")):
+            changes.add("avant le complément prépositionnel")
+    return changes
 
 
 def corrected(voice, question):
@@ -34,7 +74,7 @@ def corrected(voice, question):
     verb = question["verb"]
     form = question["stem"] + question["ending"]
     index = len((prefix + subject).split()) - question["elision"]
-    changes = set()
+    changes = natural_liaisons(voice, question, words)
 
     if question["ending"] == "ent":
         # Au présent, ces verbes ont la même prononciation au singulier et au pluriel.
