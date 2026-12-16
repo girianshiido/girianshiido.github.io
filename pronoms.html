@@ -1,0 +1,43 @@
+<!doctype html>
+<html lang="fr">
+<meta charset="utf-8">
+<base href="/les-pronoms-personnels/">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#fff9eb">
+<title>Les pronoms personnels</title>
+<link rel="manifest" href="app.webmanifest">
+<link rel="apple-touch-icon" href="icon-192.png">
+<link rel="icon" href="icon-192.png">
+<link rel="preload" href="nunito.ttf" as="font" type="font/ttf" crossorigin>
+<link rel="preload" href="album/hero.webp" as="image">
+<link rel="stylesheet" href="album/style.css?quiz=7">
+<main aria-label="Les pronoms personnels">
+ <section>
+  <button id="number"><svg viewBox="0 0 56 40" aria-hidden="true"><defs><g id="bust" fill="currentColor"><circle cy="10" r="8"/><path d="M-13 34 Q-13 19 0 20 Q13 19 13 34Q13 37 10 37H-10Q-13 37-13 34"/></g></defs><g id="others" opacity=".6"><use href="#bust" transform="translate(9 9) scale(.7)"/><use href="#bust" transform="translate(47 9) scale(.7)"/></g><use href="#bust" x="28"/></svg><span></span></button>
+  <div id="park">
+   <button id="rank"><span></span></button>
+   <canvas id="stage" width="1600" height="960" role="img"></canvas>
+   <div id="retry">Toucher pour recharger</div>
+  </div>
+  <nav aria-label="Changement de pronom">
+   <button id="prev" aria-label="Pronom précédent"><svg viewBox="0 0 32 32"><path d="M20 6 10 16 20 26"/></svg></button>
+   <button id="word" aria-live="polite"><span></span></button>
+   <button id="next" aria-label="Pronom suivant"><svg viewBox="0 0 32 32"><path d="M12 6 22 16 12 26"/></svg></button>
+  </nav>
+  <div id="answers" role="group" aria-label="Choisis le pronom" hidden></div>
+ </section>
+ <footer>
+  <div id="dots" aria-hidden="true"></div>
+  <button id="play" disabled><svg viewBox="0 0 20 20" aria-hidden="true"><path fill="currentColor" d="M4 3Q4 1 6 2L18 9Q20 10 18 11L6 18Q4 19 4 17Z"/></svg>Jouer</button>
+  <div id="status" role="status" hidden></div>
+ </footer>
+ <section id="results" hidden>
+  <h1 tabindex="-1">Bilan</h1>
+  <strong id="score"></strong>
+  <div id="review"></div>
+  <div id="actions"><button id="back">Cours</button><button id="again">Rejouer</button></div>
+ </section>
+</main>
+<script src="album/art.js?quiz=7"></script>
+<script src="album/app.js?quiz=7"></script>
+</html>
