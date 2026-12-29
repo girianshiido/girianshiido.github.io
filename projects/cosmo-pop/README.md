@@ -1,4 +1,4 @@
-# Cosmo Pop 1.10.0 — L’atelier des étoiles
+# Cosmo Pop 1.10.1 — L’atelier des étoiles
 
 Jeu incrémental français en TypeScript strict, sans framework, sans serveur ni télémétrie. Publication statique dans le répertoire `/cosmo-pop/` du dépôt GitHub Pages ; sources dans `projects/cosmo-pop/`.
 
@@ -169,3 +169,7 @@ Le curseur de récupération reste permanent et interdit tout second versement d
 La boutique du Cosmos propose « Les jardins de Neptune » et « Le train des comètes » pour 400 poussières chacun. Ces achats et le morceau choisi dans les options sont conservés dans la sauvegarde chiffrée et après chaque renaissance. « La ronde des constellations » reste disponible dès le départ. Les deux nouvelles compositions MIDI sont rendues en boucles OGG à 48 kHz avec FluidSynth et MuseScore General HQ. Le lecteur ne conserve que le buffer du morceau sélectionné.
 
 La récolte d’une semaine coûte 600 poussières à chaque achat. Elle crédite immédiatement 604 800 secondes de production passive normale, au rythme de l’atelier au moment de l’achat. Le montant visible dans la boutique tient compte de la capacité restante de la réserve. Les dépenses laissent intact le bonus permanent de poussière.
+
+## Bande-son 1.10.1
+
+Les trois thèmes ont été recréés avec Sound. Les boucles OGG sont montées au raccord puis mises au même niveau sonore. Chaque morceau garde son titre et son identifiant de sauvegarde. Les musiques restent disponibles hors ligne.

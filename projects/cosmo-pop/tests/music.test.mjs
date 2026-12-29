@@ -79,6 +79,8 @@ test('Global mute persists through migration and prestige without altering indiv
 
 test('The newest selection wins when changing tracks during decoding', async (t) => {
   const requests = [];
+  const neptuneFile = MUSIC_TRACKS.find(track => track.id === 'neptune').file;
+  const cometesFile = MUSIC_TRACKS.find(track => track.id === 'cometes').file;
   t.mock.method(globalThis, 'fetch', async url => {
     requests.push(String(url));
     return { ok: true, arrayBuffer: async () => new ArrayBuffer(1) };
@@ -101,13 +103,13 @@ test('The newest selection wins when changing tracks during decoding', async (t)
   assert.equal(context.sources.length, 1);
   assert.equal(context.sources[0].loopEnd, 90);
   assert.equal(context.sources[0].offset, 0);
-  assert.ok(requests.some(url => url.endsWith('/neptune-v1.ogg')));
-  assert.ok(requests.every(url => !url.endsWith('/cometes-v1.ogg')));
+  assert.ok(requests.some(url => url.endsWith('/' + neptuneFile)));
+  assert.ok(requests.every(url => !url.endsWith('/' + cometesFile)));
   audio.setMusic(true, .4, 'cometes');
   assert.ok(context.sources[0].stopped);
   await tick();
   assert.equal(context.sources.length, 2);
-  assert.ok(requests.some(url => url.endsWith('/cometes-v1.ogg')));
+  assert.ok(requests.some(url => url.endsWith('/' + cometesFile)));
 });
 
 test('Every selectable loop ships as OGG in the offline cache', async () => {
