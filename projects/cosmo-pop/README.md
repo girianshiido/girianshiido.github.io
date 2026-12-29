@@ -1,4 +1,4 @@
-# Cosmo Pop 1.10.1 — L’atelier des étoiles
+# Cosmo Pop 1.10.2 — L’atelier des étoiles
 
 Jeu incrémental français en TypeScript strict, sans framework, sans serveur ni télémétrie. Publication statique dans le répertoire `/cosmo-pop/` du dépôt GitHub Pages ; sources dans `projects/cosmo-pop/`.
 

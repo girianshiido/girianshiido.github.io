@@ -32,7 +32,10 @@ await writeFile(
   "dist/sw.js",
   `const CACHE='cosmo-pop-${version}';
 const FILES=${JSON.stringify(files)};
-self.addEventListener('install',e=>e.waitUntil(caches.open(CACHE).then(c=>c.addAll(FILES))));
+// Fetch the new release even when GitHub Pages' previous responses are still fresh.
+self.addEventListener('install',e=>e.waitUntil(caches.open(CACHE).then(c=>
+  c.addAll(FILES.map(url=>new Request(new URL(url,self.location.href),{cache:'reload'})))
+)));
 self.addEventListener('activate',e=>e.waitUntil(caches.keys().then(keys=>Promise.all(keys.filter(k=>k.startsWith('cosmo-pop-')&&k!==CACHE).map(k=>caches.delete(k)))).then(()=>self.clients.claim())));
 self.addEventListener('message',e=>{if(e.data==='ACTIVATE')self.skipWaiting()});
 self.addEventListener('fetch',e=>{if(e.request.method!=='GET'||new URL(e.request.url).origin!==self.location.origin)return;e.respondWith(caches.match(e.request).then(hit=>hit||fetch(e.request)))});
